@@ -1,5 +1,5 @@
-// Konfigurasi bersama semua halaman (ujian, admin, banksoal, preview, kartu).
-// Untuk menyalin project ke kelas lain, cukup ganti isi file ini.
+// Konfigurasi khusus angkatan ini.
+// Untuk menyalin sistem ke kelas lain, ganti isi file ini saja.
 
 export const firebaseConfig = {
   apiKey: "AIzaSyD27M23Ro_-AFW-hSWLBuizL7m5sTDi-W4",
@@ -11,9 +11,14 @@ export const firebaseConfig = {
   appId: "1:1071570636428:web:2bfabcdd21069d578af5a9"
 };
 
-// Jenjang kelas project ini. Dipakai untuk judul, warna tema, dan awalan kunci penyimpanan browser.
+// Nama angkatan (dipakai untuk judul, tema warna, dan awalan penyimpanan browser).
 export const KELAS = "9";
 
-// Repo GitHub tempat gambar soal diunggah (dipakai banksoal).
-export const GITHUB_PEMILIK = "speropa";
+// Repo GitHub untuk gambar soal. Token GitHub TIDAK ditulis di sini
+// (disimpan di database, hanya bisa dibaca admin).
+export const GITHUB_USER = "speropa";
 export const GITHUB_REPO_GAMBAR = "gambarbanksoal";
+
+// Folder di dalam repo gambar, supaya gambar sistem ini tidak bercampur
+// dengan gambar sistem lama. Kosongkan ("") jika tidak diperlukan.
+export const FOLDER_GAMBAR = "exam9";
