@@ -677,21 +677,10 @@
         <div class="card-wrapper">
             <div class="card">
                 <div class="card-header">
-                    <h2>LOGIN ADMIN BANK SOAL</h2>
-                    <p>Kelas <span id="login-kelas"></span> &mdash; masuk dengan akun admin.</p>
+                    <h2>AKSES ADMIN DIPERLUKAN</h2>
+                    <p id="akses-pesan"></p>
                 </div>
-                <form id="login-form" novalidate>
-                    <div class="form-group">
-                        <label for="login-email">Email</label>
-                        <input id="login-email" type="email" class="form-control" autocomplete="username" autocapitalize="off" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="login-password">Kata Sandi</label>
-                        <input id="login-password" type="password" class="form-control" autocomplete="current-password" required>
-                    </div>
-                    <p id="akses-pesan" class="error-message" role="alert"></p>
-                    <button id="login-btn" type="submit" class="btn btn-full">Masuk</button>
-                </form>
+                <a href="../admin/" class="btn btn-full" style="text-decoration:none; text-align:center;">Buka Panel Admin</a>
             </div>
         </div>
     </div>
@@ -730,10 +719,9 @@
         <div class="title-container">
             <h1 class="main-title">EDITOR BANK SOAL</h1>
             <div class="editor-top-bar">
-                <p>Login sebagai: <strong id="login-sebagai">Admin</strong></p>
+                <p>Login sebagai: <strong>Admin</strong></p>
                 <button id="back-to-selection-btn" class="btn btn-info">Ganti Data Ujian</button>
                 <a href="../admin/" id="admin-link" class="btn btn-secondary" style="text-decoration:none;">Panel Admin</a>
-                <button id="logout-btn" class="btn btn-danger" type="button">Keluar</button>
                 <button class="settings-btn" id="settings-btn" title="Pengaturan Tampilan"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
             </div>
         </div>
@@ -802,7 +790,6 @@
                 <li><strong>Mekanisme Simpan:</strong> Data akan otomatis disimpan dan dioptimalkan ke server.</li>
                 <li><strong>Tambah Soal Manual:</strong> Untuk membuat soal baru atau menambahkan soal.</li>
                 <li><strong>Unggah ZIP:</strong> Unggah file ZIP Anda untuk diproses.</li>
-                <li><strong>Tempel dari Word:</strong> Teks dan gambar dari Microsoft Word bisa langsung ditempel (Ctrl+V). Gambar tidak ikut disimpan sebagai kode mentah; semuanya diunggah ke GitHub saat "Kirim &amp; Simpan" dan yang tersimpan di server hanya tautannya. Gunakan Chrome/Edge di Windows agar gambar Word terbaca. Gambar yang gagal terbaca akan diberi peringatan dan harus dihapus/disisipkan ulang.</li>
                 <li><strong>Auto-HD:</strong> Editor akan otomatis memilih gambar HD (misal: 7MB) dari ZIP dan mengoptimalkannya menjadi ~1.5MB agar tidak pecah tapi tetap ringan.</li>
             </ol>
         </div>
@@ -865,19 +852,14 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+    import { getAuth } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
     import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
     import JSZip from "https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm";
     import Sortable from "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/+esm";
-    import { firebaseConfig, KELAS, GITHUB_USER, GITHUB_REPO_GAMBAR, FOLDER_GAMBAR, pastikanKelas, adalahAdmin } from "../firebase-config.js?v=1";
-    import { normalisasiSoal, parseKunjab, bungkusKunjab, normalisasiKunci, buatJalur, kunciNomorSoal, kunciPenyimpanan, SESI_ADMIN_MS } from "../bersama.js?v=1";
+    import { firebaseConfig, KELAS, GITHUB_USER, GITHUB_REPO_GAMBAR, FOLDER_GAMBAR } from "../firebase-config.js?v=1";
+    import { normalisasiSoal, parseKunjab, bungkusKunjab, normalisasiKunci, buatJalur, kunciNomorSoal, sesiAdminValid } from "../bersama.js?v=1";
 
-    // Berhenti (dengan pesan jelas) bila kelas tidak terdeteksi dari URL, sebelum menyentuh database apa pun.
-    pastikanKelas();
-
-    // App diberi nama sendiri ('banksoal') sehingga sesi login halaman ini terpisah dari panel admin:
-    // login/logout di sini tidak memengaruhi panel admin, dan sebaliknya. Tetap menunjuk ke project kelas dari URL.
-    const app = initializeApp(firebaseConfig, 'banksoal');
+    const app = initializeApp(firebaseConfig);
     const currentAuth = getAuth(app);
     const currentDb = getDatabase(app);
 
@@ -886,22 +868,6 @@
     const FOLDER_DASAR = String(FOLDER_GAMBAR || '').replace(/^\/+|\/+$/g, '');
     const AWALAN_URL_GAMBAR = `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPO}/main/${FOLDER_DASAR ? FOLDER_DASAR + '/' : ''}`;
     const KUNCI_TEMA = `exam${KELAS}_theme`;
-    const KUNCI_LOGIN_BANKSOAL = kunciPenyimpanan('banksoalLoginTime', KELAS);
-
-    function catatLogin() { try { localStorage.setItem(KUNCI_LOGIN_BANKSOAL, String(Date.now())); } catch (e) { /* abaikan */ } }
-    function hapusCatatanLogin() { try { localStorage.removeItem(KUNCI_LOGIN_BANKSOAL); } catch (e) { /* abaikan */ } }
-    function sesiBanksoalValid() {
-        try {
-            const waktu = parseInt(localStorage.getItem(KUNCI_LOGIN_BANKSOAL), 10);
-            const selisih = Date.now() - waktu;
-            return !!waktu && selisih >= 0 && selisih < SESI_ADMIN_MS;
-        } catch (e) { return false; }
-    }
-
-    // Batas aman satu butir soal di RTDB (karakter). Soal normal jauh di bawah ini;
-    // angka besar hampir pasti berarti ada gambar mentah (base64) yang ikut tersimpan.
-    const BATAS_KARAKTER_BUTIR = 100000;
-    const EKSTENSI_GAMBAR = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
 
     let githubToken = null;
     let soalToDelete = null;
@@ -921,13 +887,6 @@
     const loadingText = document.getElementById('loading-text');
     const loadingError = document.getElementById('loading-error');
     const aksesPesan = document.getElementById('akses-pesan');
-    const loginForm = document.getElementById('login-form');
-    const loginEmail = document.getElementById('login-email');
-    const loginPassword = document.getElementById('login-password');
-    const loginBtn = document.getElementById('login-btn');
-    const logoutBtn = document.getElementById('logout-btn');
-    const loginSebagai = document.getElementById('login-sebagai');
-    document.getElementById('login-kelas').textContent = KELAS;
 
     const selectionView = document.getElementById('selection-view');
     const editorView = document.getElementById('editor-view');
@@ -1622,53 +1581,33 @@
         return tempDiv.innerHTML;
     }
 
-    function bacaSebagaiDataUrl(blob) {
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(reader.error || new Error('Gagal membaca gambar.'));
-            reader.readAsDataURL(blob);
-        });
-    }
+    async function optimizeImage(base64Str) {
+        return new Promise((resolve) => {
+            // Jika ukuran string < 500KB, tidak perlu optimasi
+            if (base64Str.length < 500 * 1024) {
+                resolve(base64Str); 
+                return;
+            }
 
-    // Mengurai data URL gambar menjadi { mime, base64 }. Data URL non-base64 (mis. svg) dikonversi dulu.
-    async function uraiDataUrlGambar(src) {
-        let m = /^data:(image\/[A-Za-z0-9.+-]+);base64,([\s\S]+)$/i.exec(src);
-        if (!m) {
-            const blob = await (await fetch(src)).blob();
-            m = /^data:(image\/[A-Za-z0-9.+-]+);base64,([\s\S]+)$/i.exec(await bacaSebagaiDataUrl(blob));
-        }
-        if (!m) throw new Error('Format gambar tidak dikenali.');
-        return { mime: m[1].toLowerCase().replace('image/jpg', 'image/jpeg'), base64: m[2] };
-    }
-
-    // Mengembalikan { base64, mime }. Gambar > 500KB (base64) dikonversi ke JPEG kualitas 0.9.
-    // GIF/SVG dibiarkan apa adanya (agar animasi/vektor tidak rusak); tipe tak lazim dipaksa jadi JPEG.
-    async function optimizeImage(base64Str, mime = 'image/png') {
-        const didukung = Object.prototype.hasOwnProperty.call(EKSTENSI_GAMBAR, mime);
-        const tetap = (mime === 'image/gif' || mime === 'image/svg+xml');
-        if (tetap || (didukung && base64Str.length < 500 * 1024)) return { base64: base64Str, mime };
-
-        return new Promise((resolve, reject) => {
             const img = new Image();
+            img.src = "data:image/png;base64," + base64Str;
             img.onload = () => {
                 const canvas = document.createElement('canvas');
                 canvas.width = img.width;
                 canvas.height = img.height;
                 const ctx = canvas.getContext('2d');
-                // Latar putih agar transparansi PNG tidak menjadi hitam setelah jadi JPEG.
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
                 ctx.drawImage(img, 0, 0);
-                const hasil = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
-                console.log(`Optimasi Gambar: ${Math.round(base64Str.length / 1024)}KB -> ${Math.round(hasil.length / 1024)}KB`);
-                resolve({ base64: hasil, mime: 'image/jpeg' });
+                
+                // Konversi ke JPEG Quality 0.9 (High)
+                // Ini membuang alpha channel (transparansi), tapi sangat efisien
+                const optimizedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                
+                // Ambil bagian base64-nya saja
+                const optimizedBase64 = optimizedDataUrl.split(',')[1];
+                console.log(`Optimasi Gambar: ${Math.round(base64Str.length/1024)}KB -> ${Math.round(optimizedBase64.length/1024)}KB`);
+                resolve(optimizedBase64);
             };
-            img.onerror = () => {
-                if (didukung) resolve({ base64: base64Str, mime }); // gagal optimasi: unggah apa adanya
-                else reject(new Error('Gambar tidak dapat dibaca browser.'));
-            };
-            img.src = `data:${mime};base64,${base64Str}`;
+            img.onerror = () => resolve(base64Str); // Fallback jika gagal
         });
     }
 
@@ -1742,14 +1681,6 @@
             }
         }
 
-
-        const gambarBermasalah = Array.from(soalDiv.querySelectorAll('img')).filter(img => {
-            const s = (img.getAttribute('src') || '').trim();
-            return !(/^data:image\//i.test(s) || /^https?:\/\//i.test(s));
-        });
-        if (gambarBermasalah.length > 0) {
-            errorMessages.push(`Ada ${gambarBermasalah.length} gambar yang belum terbaca (tautan file lokal dari Word/ZIP). Hapus gambar tersebut lalu sisipkan ulang lewat tombol gambar di toolbar atau tempel (Ctrl+V) gambarnya langsung.`);
-        }
 
         const errorEl = soalDiv.querySelector('.soal-validation-error');
         if (errorMessages.length > 0) {
@@ -2117,239 +2048,32 @@
         }
     });
 
-    // ===== Tempelan dari Microsoft Word =====
-    // Word menaruh gambar di clipboard sebagai <img src="file:///...">, sedangkan data gambarnya
-    // ada di bagian RTF (\pict ... hex). Fungsi-fungsi di bawah mengambil data itu, menyisipkannya
-    // sebagai data:image (sementara, hanya di editor) dan membersihkan format Word. Gambar baru
-    // diunggah ke GitHub saat "Kirim & Simpan"; ke RTDB hanya tautannya yang dikirim.
+    outputEl.addEventListener('paste', function(e) {
+        const clipboardData = e.clipboardData || window.clipboardData;
+        if (!clipboardData) return;
 
-    function cariAkhirGrupRtf(teks, mulai) {
-        let kedalaman = 0;
-        for (let i = mulai; i < teks.length; i++) {
-            const c = teks[i];
-            if (c === '\\') { i++; continue; }
-            if (c === '{') kedalaman++;
-            else if (c === '}') { kedalaman--; if (kedalaman === 0) return i; }
-        }
-        return -1;
-    }
-
-    function hexKeBase64(hex) {
-        const jumlah = Math.floor(hex.length / 2);
-        const bytes = new Uint8Array(jumlah);
-        for (let i = 0; i < jumlah; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
-        let biner = '';
-        for (let i = 0; i < jumlah; i += 0x8000) biner += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        return btoa(biner);
-    }
-
-    // Mengembalikan array berurutan sesuai kemunculan gambar di dokumen: { mime, base64 } atau null
-    // bila gambar tidak bisa dipakai (mis. EMF/WMF dari rumus atau bentuk Word).
-    function ekstrakGambarDariRtf(rtf) {
-        if (!rtf) return [];
-        let teks = rtf;
-        let p;
-        // Buang versi cadangan (EMF/WMF) agar tiap gambar hanya dihitung sekali.
-        while ((p = teks.indexOf('{\\nonshppict')) !== -1) {
-            const akhir = cariAkhirGrupRtf(teks, p);
-            if (akhir < 0) break;
-            teks = teks.slice(0, p) + teks.slice(akhir + 1);
-        }
-        const hasil = [];
-        let pos = 0;
-        while ((p = teks.indexOf('{\\pict', pos)) !== -1) {
-            const akhir = cariAkhirGrupRtf(teks, p);
-            if (akhir < 0) break;
-            const grup = teks.slice(p + 1, akhir);
-            pos = akhir + 1;
-            const mime = grup.includes('\\pngblip') ? 'image/png' : (grup.includes('\\jpegblip') ? 'image/jpeg' : null);
-            if (!mime) { hasil.push(null); continue; }
-            let isi = grup, sebelum;
-            do { sebelum = isi; isi = isi.replace(/\{[^{}]*\}/g, ' '); } while (isi !== sebelum);
-            const hex = isi.replace(/\\[a-zA-Z]+-?\d*\s?/g, '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
-            const sah = hex.length > 100 && ((mime === 'image/png' && hex.startsWith('89504e47')) || (mime === 'image/jpeg' && hex.startsWith('ffd8')));
-            hasil.push(sah ? { mime, base64: hexKeBase64(hex) } : null);
-        }
-        return hasil;
-    }
-
-    function ambilFragmenHtml(html) {
-        const m = html.match(/<!--StartFragment-->([\s\S]*?)<!--EndFragment-->/i);
-        return m ? m[1] : html;
-    }
-
-    function escapeHtml(teks) {
-        return teks.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function ukuranKePx(nilai) {
-        const m = /^\s*([\d.]+)\s*(px|pt|in|cm|mm)?\s*$/i.exec(String(nilai ?? ''));
-        if (!m) return null;
-        const faktor = { px: 1, pt: 96 / 72, in: 96, cm: 96 / 2.54, mm: 96 / 25.4 }[(m[2] || 'px').toLowerCase()];
-        const px = Math.round(parseFloat(m[1]) * faktor);
-        return px > 0 && px < 5000 ? px : null;
-    }
-
-    const TAG_FORMAT_BOLEH = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', SUB: 'sub', SUP: 'sup' };
-    const TAG_BLOK = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'TR', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'TABLE']);
-    const TAG_ABAIKAN = new Set(['STYLE', 'SCRIPT', 'META', 'LINK', 'TITLE', 'HEAD', 'XML', 'NOSCRIPT', 'TEMPLATE']);
-
-    function bangunHtmlBersih(node, ctx) {
-        let keluar = '';
-        node.childNodes.forEach(anak => {
-            if (anak.nodeType === 3) { keluar += escapeHtml(anak.nodeValue.replace(/[\u00a0\s]+/g, ' ')); return; }
-            if (anak.nodeType !== 1) return;
-            const tag = anak.tagName.toUpperCase();
-            if (TAG_ABAIKAN.has(tag)) return;
-            if (tag === 'BR') { keluar += '<br>'; return; }
-            if (tag === 'IMG') { keluar += ctx.gambar(anak); return; }
-            const isi = bangunHtmlBersih(anak, ctx);
-            if (TAG_FORMAT_BOLEH[tag]) keluar += isi.trim() ? `<${TAG_FORMAT_BOLEH[tag]}>${isi}</${TAG_FORMAT_BOLEH[tag]}>` : isi;
-            else if (TAG_BLOK.has(tag)) keluar += isi + '<br>';
-            else if (tag === 'TD' || tag === 'TH') keluar += isi + ' ';
-            else keluar += isi;
-        });
-        return keluar;
-    }
-
-    // Menyiapkan HTML tempelan yang bersih. Mengembalikan { html, dibaca, gagal, eksternal }.
-    async function siapkanTempelan(html, rtf, blobGambar) {
-        const doc = new DOMParser().parseFromString(ambilFragmenHtml(html), 'text/html');
-        const semua = Array.from(doc.body.querySelectorAll('img'));
-        const hasil = { html: '', dibaca: 0, gagal: 0, eksternal: 0 };
-
-        // Hanya satu gambar tanpa teks (mis. salin gambar dari web/Word) dan bitmapnya tersedia: pakai bitmap.
-        if (semua.length === 1 && blobGambar && !doc.body.textContent.replace(/\s+/g, '')) {
-            const url = await bacaSebagaiDataUrl(blobGambar);
-            hasil.html = `<img src="${url}" data-file-name="tempelan-gambar">`;
-            hasil.dibaca = 1;
-            return hasil;
-        }
-
-        const peta = new Map();
-        const gambarFile = semua.filter(i => /^file:/i.test((i.getAttribute('src') || '').trim()));
-        const gambarRtf = gambarFile.length ? ekstrakGambarDariRtf(rtf) : [];
-        const cocok = gambarFile.length > 0 && gambarRtf.length === gambarFile.length;
-
-        for (const img of semua) {
-            const src = (img.getAttribute('src') || '').trim();
-            if (/^data:image\//i.test(src)) { peta.set(img, src); hasil.dibaca++; continue; }
-            if (/^file:/i.test(src)) {
-                const g = cocok ? gambarRtf[gambarFile.indexOf(img)] : null;
-                if (g) { peta.set(img, `data:${g.mime};base64,${g.base64}`); hasil.dibaca++; }
-                else if (blobGambar && gambarFile.length === 1) {
-                    try { peta.set(img, await bacaSebagaiDataUrl(blobGambar)); hasil.dibaca++; } catch (e) { hasil.gagal++; }
-                } else hasil.gagal++;
-                continue;
-            }
-            if (/^blob:/i.test(src)) {
-                try { peta.set(img, await bacaSebagaiDataUrl(await (await fetch(src)).blob())); hasil.dibaca++; } catch (e) { hasil.gagal++; }
-                continue;
-            }
-            if (/^https?:\/\//i.test(src)) {
-                if (urlMilikSistem(src)) { peta.set(img, src); continue; }
-                try {
-                    const res = await fetch(src);
-                    const blob = await res.blob();
-                    if (!res.ok || !blob.type.startsWith('image/')) throw new Error('bukan gambar');
-                    peta.set(img, await bacaSebagaiDataUrl(blob));
-                    hasil.dibaca++;
-                } catch (e) { peta.set(img, src); hasil.eksternal++; } // diblokir CORS: tetap sebagai tautan luar
-                continue;
-            }
-            hasil.gagal++;
-        }
-
-        let urut = 0;
-        const ctx = {
-            gambar: (img) => {
-                const src = peta.get(img);
-                if (!src) return '';
-                const baca = (sumbu) => ukuranKePx(img.getAttribute(sumbu)) ?? ukuranKePx(img.style && img.style[sumbu]);
-                const w = baca('width'), h = baca('height');
-                const gaya = [w ? `width:${w}px` : '', h ? `height:${h}px` : ''].filter(Boolean).join(';');
-                const nama = /^data:/i.test(src) ? ` data-file-name="tempelan-${++urut}"` : '';
-                return `<img src="${src.replace(/"/g, '&quot;')}"${gaya ? ` style="${gaya}"` : ''}${nama}>`;
-            }
-        };
-        hasil.html = bangunHtmlBersih(doc.body, ctx)
-            .replace(/\s*<br>\s*/g, '<br>')
-            .replace(/(<br>){2,}/g, '<br>')
-            .replace(/^(?:<br>|\s)+|(?:<br>|\s)+$/g, '');
-        return hasil;
-    }
-
-    function sisipkanTempelan(target, rentang, html, teksPolos) {
-        target.focus();
-        if (rentang) {
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(rentang);
-        }
-        const berhasil = html && document.execCommand('insertHTML', false, html);
-        if (!berhasil && teksPolos) document.execCommand('insertText', false, teksPolos);
-        const container = target.closest('.soal-container');
-        if (container) classifyImages(container);
-        checkAllValidityAndUpdateSaveButton();
-    }
-
-    outputEl.addEventListener('paste', async function(e) {
-        const cd = e.clipboardData || window.clipboardData;
-        if (!cd) return;
-        const target = e.target.closest ? e.target.closest('[contenteditable="true"]') : null;
-        if (!target) return;
-
-        // Kunci jawaban: selalu teks polos tanpa spasi/format.
-        if (target.closest('.soal-kunci-jawaban')) {
-            e.preventDefault();
-            document.execCommand('insertText', false, (cd.getData('text/plain') || '').replace(/\s+/g, ''));
-            return;
-        }
-
-        // Ambil semua data clipboard secara sinkron (tidak bisa dibaca lagi setelah await).
-        const html = cd.getData('text/html') || '';
-        const rtf = cd.getData('text/rtf') || '';
-        const teksPolos = cd.getData('text/plain') || '';
-        let blobGambar = null;
-        const items = cd.items || [];
+        const items = clipboardData.items;
         for (let i = 0; i < items.length; i++) {
-            if (items[i].kind === 'file' && items[i].type.indexOf('image') !== -1) { blobGambar = items[i].getAsFile(); break; }
-        }
-
-        if (!html.trim() && !blobGambar) return; // teks biasa: biarkan perilaku bawaan browser
-
-        e.preventDefault();
-        const sel = window.getSelection();
-        const rentang = sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
-        const adaGambar = blobGambar || /<img[\s>]/i.test(html);
-        if (adaGambar) showProcessing('Memproses tempelan...');
-
-        try {
-            let hasil;
-            if (html.trim()) {
-                hasil = await siapkanTempelan(html, rtf, blobGambar);
-            } else {
-                const url = await bacaSebagaiDataUrl(blobGambar);
-                hasil = { html: `<img src="${url}" data-file-name="tempelan-gambar">`, dibaca: 1, gagal: 0, eksternal: 0 };
+            if (items[i].type.indexOf('image') !== -1) {
+                e.preventDefault();
+                
+                const blob = items[i].getAsFile();
+                const reader = new FileReader();
+                
+                reader.onload = (event) => {
+                    const imgHTML = `<img src="${event.target.result}" class="img-block">`;
+                    document.execCommand('insertHTML', false, imgHTML);
+                    
+                    const activeEl = document.activeElement;
+                    const container = activeEl ? activeEl.closest('.soal-container') : null;
+                    if(container) classifyImages(container);
+                    
+                    showToast('Gambar dari Clipboard berhasil ditempel!', 'success');
+                };
+                
+                reader.readAsDataURL(blob);
+                break;
             }
-            sisipkanTempelan(target, rentang, hasil.html, teksPolos);
-
-            if (hasil.gagal > 0) {
-                showInfoOverlay('Sebagian Gambar Tidak Terbaca',
-                    `${hasil.gagal} gambar dari tempelan tidak dapat dibaca browser (Word hanya memberi tautan file lokal, bukan datanya), jadi tidak disisipkan. Teks tetap ditempel.\n\n` +
-                    'Solusi: (1) salin gambar itu saja dari Word lalu tempel (Ctrl+V), (2) pakai tombol gambar di toolbar, atau (3) simpan dokumen Word sebagai "Halaman Web, Disaring" lalu gunakan Unggah ZIP. ' +
-                    'Disarankan memakai Chrome/Edge di Windows; Firefox tidak meneruskan data gambar Word.');
-            } else if (hasil.dibaca > 0) {
-                showToast(`${hasil.dibaca} gambar siap. Akan diunggah ke GitHub saat "Kirim & Simpan".`, 'success');
-            }
-            if (hasil.eksternal > 0) {
-                showToast(`${hasil.eksternal} gambar dari situs lain tidak bisa diunduh otomatis dan tetap berupa tautan luar (bisa hilang kapan saja).`, 'info');
-            }
-        } catch (err) {
-            console.error('Gagal memproses tempelan:', err);
-            showToast(`Gagal memproses tempelan: ${err.message}`, 'error');
-        } finally {
-            if (adaGambar) hideProcessing();
         }
     });
 
@@ -2368,30 +2092,8 @@
     settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.style.display = 'none'; });
 
     function tampilkanAkses(pesan) {
-        aksesPesan.textContent = pesan || '';
-        aksesPesan.style.display = pesan ? 'block' : 'none';
+        aksesPesan.textContent = pesan;
         showView('akses-view');
-    }
-
-    function pesanGalatLogin(err) {
-        const kode = (err && err.code) || '';
-        switch (kode) {
-            case 'bukan-admin': return `Akun ini bukan admin kelas ${KELAS}.`;
-            case 'auth/invalid-credential':
-            case 'auth/wrong-password':
-            case 'auth/user-not-found': return 'Email atau kata sandi salah.';
-            case 'auth/invalid-email': return 'Format email tidak valid.';
-            case 'auth/user-disabled': return 'Akun ini dinonaktifkan.';
-            case 'auth/too-many-requests': return 'Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.';
-            case 'auth/network-request-failed': return 'Koneksi internet bermasalah. Periksa jaringan lalu coba lagi.';
-            default: return `Login gagal: ${(err && err.message) || 'terjadi kesalahan.'}`;
-        }
-    }
-
-    async function keluarDariSesi() {
-        try { await signOut(currentAuth); } catch (e) { /* abaikan */ }
-        hapusCatatanLogin();
-        githubToken = null;
     }
 
     async function fetchGithubToken() {
@@ -2403,8 +2105,7 @@
         } catch (error) {
             console.error("Gagal mengambil token GitHub:", error);
             if (/permission/i.test(error.message)) {
-                await keluarDariSesi();
-                tampilkanAkses(`Akun ini tidak punya izin admin untuk kelas ${KELAS}. Masuk dengan akun admin yang benar.`);
+                tampilkanAkses('Akun ini tidak punya izin admin. Silakan login lewat Panel Admin.');
             } else {
                 loadingError.textContent = `Gagal mengambil token GitHub: ${error.message}`;
                 loadingError.style.display = 'block';
@@ -2413,88 +2114,25 @@
         }
     }
 
-    async function lanjutkanKeEditor() {
-        loadingError.style.display = 'none';
-        loadingText.textContent = 'Mengambil konfigurasi...';
-        showView('loading-view');
-        if (!(await fetchGithubToken())) return;
-        await populateSelectionDropdowns();
-    }
-
     async function mulaiSesi() {
         loadingError.style.display = 'none';
         try {
             loadingText.textContent = 'Memeriksa sesi admin...';
             await currentAuth.authStateReady();
             const user = currentAuth.currentUser;
-            if (user && adalahAdmin(user) && sesiBanksoalValid()) {
-                loginSebagai.textContent = user.email || 'Admin';
-                await lanjutkanKeEditor();
+            if (!user || user.isAnonymous || !sesiAdminValid(KELAS)) {
+                tampilkanAkses('Sesi admin tidak ditemukan atau sudah berakhir (maksimal 24 jam). Silakan login lewat Panel Admin, lalu buka halaman ini lagi.');
                 return;
             }
-            if (user) {
-                const admin = adalahAdmin(user);
-                await keluarDariSesi();
-                tampilkanAkses(admin ? 'Sesi login berakhir (maksimal 24 jam). Silakan masuk kembali.' : `Akun tersebut bukan admin kelas ${KELAS}.`);
-                return;
-            }
-            tampilkanAkses('');
+            loadingText.textContent = 'Mengambil konfigurasi...';
+            if (!(await fetchGithubToken())) return;
+            await populateSelectionDropdowns();
         } catch (error) {
             console.error("Gagal memulai sesi:", error);
             loadingError.textContent = `Gagal memuat: ${error.message}`;
             loadingError.style.display = 'block';
         }
     }
-
-    loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = loginEmail.value.trim();
-        const sandi = loginPassword.value;
-        if (!email || !sandi) {
-            tampilkanAkses('Email dan kata sandi wajib diisi.');
-            return;
-        }
-        loginBtn.disabled = true;
-        loginBtn.textContent = 'Memeriksa...';
-        aksesPesan.style.display = 'none';
-        try {
-            const kredensial = await signInWithEmailAndPassword(currentAuth, email, sandi);
-            if (!adalahAdmin(kredensial.user)) {
-                await keluarDariSesi();
-                const galat = new Error('bukan admin'); galat.code = 'bukan-admin';
-                throw galat;
-            }
-            catatLogin();
-            loginPassword.value = '';
-            loginSebagai.textContent = kredensial.user.email || 'Admin';
-            await lanjutkanKeEditor();
-        } catch (err) {
-            console.error('Login gagal:', err);
-            tampilkanAkses(pesanGalatLogin(err));
-        } finally {
-            loginBtn.disabled = false;
-            loginBtn.textContent = 'Masuk';
-        }
-    });
-
-    logoutBtn.addEventListener('click', () => {
-        showConfirmModal(
-            'Keluar',
-            'Soal yang belum disimpan ke server akan hilang. Yakin ingin keluar?',
-            'Ya, Keluar',
-            'btn-danger',
-            async () => {
-                await keluarDariSesi();
-                outputEl.innerHTML = '';
-                urlGambarServer = new Set();
-                previewCard.style.display = 'none';
-                soalSearchInput.value = '';
-                hideToolbar();
-                loginEmail.value = '';
-                tampilkanAkses('');
-            }
-        );
-    });
 
     function isiDropdown(select, placeholder, daftar) {
         select.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
@@ -2764,13 +2402,10 @@
             for (const img of imagesToUpload) {
                 uploadedCount++;
                 processingText.textContent = `(${uploadedCount}/${imagesToUpload.length}) Mengunggah gambar...`;
-                const mentah = await uraiDataUrlGambar(img.src);
-                const dioptimalkan = await optimizeImage(mentah.base64, mentah.mime);
-                const dasar = (img.dataset.fileName || 'gambar-tempelan').replace(/\.[^/.]+$/, '');
-                const tautan = await uploadImageToGithub({ name: `${dasar}.${EKSTENSI_GAMBAR[dioptimalkan.mime] || 'jpg'}` }, dioptimalkan.base64);
-                img.src = tautan;
-                img.removeAttribute('data-file-name');
-                urlGambarServer.add(tautan); // agar ikut dibersihkan bila nanti dihapus, walau simpan ke RTDB gagal
+                let base64String = img.src.split(',')[1];
+                const fileName = (img.dataset.fileName || 'pasted-image').replace(/\.[^/.]+$/, "") + ".jpg";
+                base64String = await optimizeImage(base64String);
+                img.src = await uploadImageToGithub({ name: fileName }, base64String);
             }
 
             // 2. Susun data
@@ -2791,14 +2426,6 @@
                     pilihanC: stripLinks(soalDiv.querySelector('.opt-c').innerHTML)
                 };
                 if (tipe !== 'BS') butir.pilihanD = stripLinks(soalDiv.querySelector('.opt-d').innerHTML);
-                // Pagar terakhir: tidak boleh ada gambar mentah (base64/file lokal) atau butir raksasa masuk ke RTDB.
-                const jsonButir = JSON.stringify(butir);
-                if (/data:image\/|;base64,|file:\/\/\/|blob:/i.test(jsonButir)) {
-                    throw new Error(`Soal nomor ${indeks + 1} masih berisi gambar yang belum terunggah ke GitHub. Hapus lalu sisipkan ulang gambarnya.`);
-                }
-                if (jsonButir.length > BATAS_KARAKTER_BUTIR) {
-                    throw new Error(`Soal nomor ${indeks + 1} terlalu besar (${Math.round(jsonButir.length / 1024)} KB). Periksa apakah ada teks/gambar yang tidak wajar.`);
-                }
                 soalObject[kunciNomorSoal(indeks, total)] = butir;
                 daftarKunci.push(normalisasiKunci(tipe, soalDiv.querySelector('.soal-kunci-jawaban div').textContent));
             });

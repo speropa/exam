@@ -1,8 +1,5 @@
-// Fungsi bersama untuk semua halaman (ujian, preview, admin, banksoal, kartu) dan semua kelas (7, 8, 9).
-// Kelas aktif diambil dari firebase-config.js (terdeteksi dari URL). Semua fungsi yang butuh kelas
-// menerima argumen kelas opsional; jika dikosongkan dipakai kelas aktif.
-
-import { kelasAktif } from './firebase-config.js';
+// Fungsi bersama untuk semua halaman (ujian, preview, admin, banksoal).
+// Tidak bergantung pada kelas, jadi tidak perlu diubah saat disalin ke kelas lain.
 
 // Menerima data soal dari Firebase (array atau objek berkunci "001","002",...),
 // membuang elemen kosong (null), mengurutkan berdasarkan nomor kunci,
@@ -24,24 +21,6 @@ export function normalisasiSoal(data) {
         .map(([, nilai]) => nilai);
 }
 
-// ===== Penyimpanan browser (localStorage / sessionStorage) =====
-// Semua kunci berawalan exam{KELAS}_ sehingga data kelas 7, 8, 9 tidak pernah bertabrakan,
-// walaupun dibuka di browser yang sama.
-function pastikanKelasDipakai(kelas) {
-    const k = String(kelas ?? kelasAktif ?? '');
-    if (!/^[789]$/.test(k)) throw new Error('Kelas tidak diketahui: tidak dapat membuat kunci penyimpanan.');
-    return k;
-}
-
-export function awalanPenyimpanan(kelas) {
-    return `exam${pastikanKelasDipakai(kelas)}_`;
-}
-
-// Contoh: kunciPenyimpanan('adminLoginTime') -> "exam9_adminLoginTime"
-export function kunciPenyimpanan(nama, kelas) {
-    return awalanPenyimpanan(kelas) + String(nama);
-}
-
 // ===== Sesi admin =====
 // Panel admin menyimpan waktu login di localStorage (kunci berawalan exam{KELAS}_).
 // Halaman lain (banksoal, preview, kartu) memakai sesi Firebase yang sama dan
@@ -49,23 +28,13 @@ export function kunciPenyimpanan(nama, kelas) {
 export const SESI_ADMIN_MS = 24 * 60 * 60 * 1000;
 
 export function kunciWaktuLoginAdmin(kelas) {
-    return kunciPenyimpanan('adminLoginTime', kelas);
-}
-
-export function catatLoginAdmin(kelas) {
-    try { localStorage.setItem(kunciWaktuLoginAdmin(kelas), String(Date.now())); } catch (e) { /* abaikan */ }
-}
-
-export function hapusLoginAdmin(kelas) {
-    try { localStorage.removeItem(kunciWaktuLoginAdmin(kelas)); } catch (e) { /* abaikan */ }
+    return `exam${kelas}_adminLoginTime`;
 }
 
 export function sesiAdminValid(kelas) {
     try {
         const waktu = parseInt(localStorage.getItem(kunciWaktuLoginAdmin(kelas)), 10);
-        const selisih = Date.now() - waktu;
-        // selisih < 0 berarti jam perangkat diubah mundur; dianggap tidak valid.
-        return !!waktu && selisih >= 0 && selisih < SESI_ADMIN_MS;
+        return !!waktu && (Date.now() - waktu) < SESI_ADMIN_MS;
     } catch (e) {
         return false;
     }

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=0.7, maximum-scale=2.0, user-scalable=yes">
     <title>Preview Soal Speropa</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,58 +288,6 @@
         .bs-table td.kunci-benar { background-color: #e9f7ee; }
         #toggleKunciBtn { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.6); padding: 4px 10px; border-radius: 4px; font-size: 0.8em; cursor: pointer; margin-right: 8px; }
         #toggleKunciBtn.aktif { background: #28a745; border-color: #28a745; }
-
-        /* =========================================
-           5. PENYESUAIAN HP & LOGIN
-           ========================================= */
-        html { -webkit-text-size-adjust: 100%; }
-        body { height: 100vh; height: 100dvh; -webkit-tap-highlight-color: transparent; }
-        button, label, select, input { touch-action: manipulation; }
-        .admin-container { min-height: 100vh; min-height: 100dvh; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
-        .form-control { font-size: 16px; min-height: 46px; }
-        .btn { min-height: 48px; }
-        .link-btn { background: none; border: none; color: var(--primary-color); font-weight: 600; cursor: pointer; padding: 8px 0 0; font-size: 0.9em; }
-        .error-msg.tampil { display: block; }
-        #preview-view.active { height: 100vh; height: 100dvh; }
-        #examBody { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-        .sidebar-content-wrapper.expanded { max-height: min(50vh, 360px); }
-        #questionGridContainer { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
-        .question-nav-box { min-height: 44px; font-size: 0.95em; }
-        #toggleSidebarBtn { min-height: 40px; padding: 6px 12px; font-size: 0.85em; }
-        .ragu-container { min-height: 40px; }
-        .ragu-container input { width: 22px; height: 22px; }
-        .option-label { padding: 12px; min-height: 48px; }
-        .option-label input { width: 22px; height: 22px; margin-top: 2px; }
-        #questionContent, .option-text, #answerOptions { overflow-wrap: anywhere; }
-        #questionContent, .option-text { -webkit-overflow-scrolling: touch; }
-        #answerOptions { overflow-x: auto; }
-        #questionDisplayBox img { max-width: 100%; }
-        #questionDisplayBox img[style*="width"] { height: auto !important; }
-        .bs-table td.text-center { width: 64px; padding: 12px 6px !important; }
-        .bs-table input[type="radio"] { transform: scale(1.5); }
-        .exam-nav { position: sticky; bottom: 0; gap: 10px; background: #fff; border-top: 1px solid #eee; padding: 10px 0; z-index: 5; }
-        .nav-btn { flex: 1; min-height: 48px; font-size: 1em; }
-        #updateSoalBtn { top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); right: 14px; min-height: 44px; }
-        #previewFooter { padding-bottom: calc(12px + env(safe-area-inset-bottom)); gap: 8px; }
-        #previewFooter .footer-kiri { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
-        #toggleKunciBtn, #exitPreviewBtn { min-height: 40px; padding: 6px 12px; font-size: 0.85em; }
-        .peringatan { display: none; background: #fff3cd; border: 1px solid #ffe08a; color: #664d03; padding: 10px 12px; border-radius: 8px; font-size: 0.9em; margin-bottom: 10px; line-height: 1.4; }
-        #toast-container { position: fixed; left: 0; right: 0; bottom: calc(70px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 3000; pointer-events: none; padding: 0 12px; }
-        .toast { background: #343a40; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.9em; max-width: 480px; opacity: 0; transform: translateY(10px); transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
-        .toast.show { opacity: 1; transform: translateY(0); }
-        .toast.error { background: #b02a37; }
-        .toast.success { background: #198754; }
-        @media (max-width: 600px) {
-            #examBody { padding: 8px; gap: 8px; }
-            #questionDisplayBox { padding: 12px; }
-            #questionContent { font-size: 1em; }
-            #questionDisplayBox table { font-size: 0.9em; }
-            #questionDisplayBox table th, #questionDisplayBox table td { padding: 6px 8px !important; }
-            .modal-overlay { align-items: flex-end; padding: 0; }
-            .modal-content { max-width: none; border-radius: 16px 16px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
-            .modal-actions { flex-direction: column-reverse; }
-            .btn-modal { min-height: 48px; font-size: 1em; width: 100%; }
-        }
     </style>
 </head>
 <body>
@@ -381,25 +329,13 @@
         </div>
     </div>
 
-    <!-- LOGIN ADMIN (mandiri) -->
+    <!-- AKSES ADMIN -->
     <div id="akses-view" class="view-section">
         <div class="admin-container">
             <div class="card">
-                <h2>LOGIN ADMIN PREVIEW</h2>
-                <p style="color:#666; font-size:0.9em; margin: 8px 0 18px;">Kelas <span id="login-kelas"></span> &mdash; masuk dengan akun admin.</p>
-                <form id="login-form" novalidate>
-                    <div class="form-group">
-                        <label for="login-email">Email</label>
-                        <input id="login-email" type="email" class="form-control" autocomplete="username" autocapitalize="off" inputmode="email" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="login-password">Kata Sandi</label>
-                        <input id="login-password" type="password" class="form-control" autocomplete="current-password" required>
-                        <button type="button" id="toggle-sandi" class="link-btn">Tampilkan kata sandi</button>
-                    </div>
-                    <p id="akses-pesan" class="error-msg" role="alert"></p>
-                    <button id="login-btn" type="submit" class="btn">Masuk</button>
-                </form>
+                <h2>AKSES ADMIN DIPERLUKAN</h2>
+                <p id="akses-pesan" style="color:#666; font-size:0.9em; margin: 12px 0 18px;"></p>
+                <a href="../admin/" class="btn" style="text-decoration:none; display:block; text-align:center;">Buka Panel Admin</a>
             </div>
         </div>
     </div>
@@ -423,8 +359,7 @@
                     <select id="select-mapel" class="form-control" disabled></select>
                 </div>
                 <button id="btn-start-preview" class="btn" disabled>PREVIEW SOAL</button>
-                <a href="../admin/" class="btn btn-secondary" style="text-decoration:none; display:block; text-align:center; margin-top:10px; line-height:24px;">Kembali ke Panel Admin</a>
-                <button id="btn-logout" class="btn btn-secondary" type="button">Keluar</button>
+                <a href="../admin/" class="btn btn-secondary" style="text-decoration:none; display:block; text-align:center; margin-top:10px;">Kembali ke Panel Admin</a>
             </div>
         </div>
     </div>
@@ -451,7 +386,6 @@
             </div>
 
             <div id="examMainContent">
-                <div id="peringatanBerat" class="peringatan" role="alert"></div>
                 <div id="questionDisplayBox">
                     <div id="questionHeader">
                         <div>Soal No. <span id="qNumberDisplay" class="q-badge">1</span></div>
@@ -473,7 +407,7 @@
         </div>
 
         <div id="previewFooter">
-            <div class="footer-kiri">
+            <div>
                 <span class="footer-badge">MODE PREVIEW</span>
                 <span id="jalurFooter" style="margin-left:8px;"></span>
             </div>
@@ -481,19 +415,14 @@
         </div>
     </div>
 
-    <div id="toast-container"></div>
-
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
         import { getDatabase, ref, get, child, onValue } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
-        import { firebaseConfig, KELAS, pastikanKelas, adalahAdmin } from "../firebase-config.js?v=1";
-        import { normalisasiSoal, parseKunjab, kunciPenyimpanan, SESI_ADMIN_MS } from "../bersama.js?v=1";
+        import { firebaseConfig, KELAS } from "../firebase-config.js?v=1";
+        import { normalisasiSoal, parseKunjab, sesiAdminValid } from "../bersama.js?v=1";
 
-        // Berhenti dengan pesan jelas bila kelas tidak terdeteksi dari URL.
-        pastikanKelas();
-        // App bernama sendiri: sesi login halaman ini terpisah dari panel admin dan halaman lain.
-        const app = initializeApp(firebaseConfig, 'preview');
+        const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getDatabase(app);
 
@@ -541,6 +470,22 @@
             if (!isMobile && !isSmallScreen) {
                 warningModal.style.display = 'flex';
             }
+        }
+
+        function tampilkanAkses(pesan) {
+            document.getElementById('akses-pesan').textContent = pesan;
+            showView('akses');
+        }
+
+        // Halaman ini memakai sesi login dari Panel Admin (sama origin, jadi sesinya terbaca di sini).
+        async function pastikanSesiAdmin() {
+            await auth.authStateReady();
+            const user = auth.currentUser;
+            if (!user || user.isAnonymous || !sesiAdminValid(KELAS)) {
+                tampilkanAkses('Sesi admin tidak ditemukan atau sudah berakhir (maksimal 24 jam). Silakan login lewat Panel Admin, lalu buka halaman ini lagi.');
+                return false;
+            }
+            return true;
         }
 
         function jalurValid(jalur) {
@@ -615,7 +560,6 @@
             }
             updateSoalBtn.style.display = 'none';
             exitConfirmModal.style.display = 'none';
-            tampilkanPeringatanBerat([]);
             tampilKunci = false;
             toggleKunciBtn.classList.remove('aktif');
             toggleKunciBtn.textContent = 'Lihat Kunci';
@@ -635,33 +579,24 @@
         }
 
         async function ambilSoal() {
-            for (let percobaan = 0; percobaan < 2; percobaan++) {
-                const [soalSnap, kunciSnap] = await Promise.all([
-                    get(ref(db, currentDbPath)),
-                    get(ref(db, `kunci/${currentJalur}`))
-                ]);
-                if (!soalSnap.exists()) throw new Error("Data soal belum dibuat.");
-                const data = soalSnap.val();
-                const dataKunci = kunciSnap.exists() ? kunciSnap.val() : null;
-                // Soal dan kunci ditulis bersamaan; bila cap waktunya beda, penyimpanan sedang berlangsung: ulangi sekali.
-                if (percobaan === 0 && dataKunci && dataKunci.terakhirUpdate && data.terakhirUpdate && dataKunci.terakhirUpdate !== data.terakhirUpdate) continue;
-
-                const daftar = normalisasiSoal(data.soal);
-                if (daftar.length === 0) throw new Error("Soal kosong.");
-                const kunjab = dataKunci ? parseKunjab(dataKunci.kunjab) : [];
-                const kunci = daftar.map((q, i) => (kunjab[i] ?? '') || String(q.kunciJawaban || '').replace(/[\[\]\s]/g, '').toUpperCase());
-                // Soal lama yang masih menyimpan gambar base64 (berat) dicatat agar bisa diperingatkan.
-                const berat = [];
-                daftar.forEach((q, i) => {
-                    if (/src\s*=\s*["']?data:image/i.test([q.pertanyaan, q.pilihanA, q.pilihanB, q.pilihanC, q.pilihanD].join(' '))) berat.push(i + 1);
-                });
-                return { soal: daftar, terakhirUpdate: data.terakhirUpdate || "", kunci, berat };
-            }
+            const [soalSnap, kunciSnap] = await Promise.all([
+                get(ref(db, currentDbPath)),
+                get(ref(db, `kunci/${currentJalur}`))
+            ]);
+            if (!soalSnap.exists()) throw new Error("Data soal belum dibuat.");
+            const data = soalSnap.val();
+            const daftar = normalisasiSoal(data.soal);
+            if (daftar.length === 0) throw new Error("Soal kosong.");
+            return {
+                soal: daftar,
+                terakhirUpdate: data.terakhirUpdate || "",
+                kunci: kunciSnap.exists() ? parseKunjab(kunciSnap.val().kunjab) : []
+            };
         }
 
         async function mulaiPreview(jalur) {
             if (!jalurValid(jalur)) {
-                showToast('Tautan preview tidak valid.', 'error');
+                alert('Tautan preview tidak valid.');
                 showView('selection');
                 return;
             }
@@ -675,13 +610,12 @@
                 currentExamQuestions = hasil.soal;
                 kunciSoal = hasil.kunci;
                 localTerakhirUpdate = hasil.terakhirUpdate;
-                tampilkanPeringatanBerat(hasil.berat);
 
                 document.getElementById('jalurFooter').textContent = jalur.replace(/\//g, ' › ');
                 startExamPreview();
                 startUpdateListener(currentDbPath);
             } catch (err) {
-                showToast(err.message, 'error');
+                alert(err.message);
                 showView('selection');
             }
         }
@@ -714,14 +648,13 @@
                 currentExamQuestions = hasil.soal;
                 kunciSoal = hasil.kunci;
                 localTerakhirUpdate = hasil.terakhirUpdate;
-                tampilkanPeringatanBerat(hasil.berat);
 
                 selaraskanJawaban();
                 displayQuestion(currentQuestionIndex);
                 renderGrid();
             } catch (err) {
                 console.error("Gagal update:", err);
-                showToast('Gagal memperbarui soal. Cek koneksi internet.', 'error');
+                alert("Gagal memperbarui soal. Cek koneksi internet.");
                 updateSoalBtn.style.display = 'flex';
             } finally {
                 document.body.style.cursor = 'default';
@@ -741,16 +674,15 @@
 
         function startTimer(minutes) {
             clearInterval(timerInterval);
-            const akhir = Date.now() + minutes * 60 * 1000;
+            let seconds = minutes * 60;
             const timerEl = document.getElementById('timerText');
-            const tampil = () => {
-                const sisa = Math.max(0, Math.round((akhir - Date.now()) / 1000));
-                const h = Math.floor(sisa / 3600), m = Math.floor((sisa % 3600) / 60), s = sisa % 60;
-                timerEl.textContent = [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
-                if (sisa <= 0) clearInterval(timerInterval);
-            };
-            tampil();
-            timerInterval = setInterval(tampil, 1000);
+            timerInterval = setInterval(() => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                timerEl.textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+                seconds--;
+                if (seconds < 0) clearInterval(timerInterval);
+            }, 1000);
         }
 
         // Menandai kunci jawaban pada tampilan (hanya jika tombol "Lihat Kunci" aktif).
@@ -783,7 +715,7 @@
                 box.className = 'question-nav-box';
                 box.textContent = index + 1;
                 box.id = `nav-box-${index}`;
-                box.onclick = () => pindahSoal(index);
+                box.onclick = () => displayQuestion(index);
                 
                 // Deteksi apakah sudah dijawab (support Multi & BS)
                 let isAnswered = false;
@@ -808,7 +740,7 @@
             const q = currentExamQuestions[index];
             
             document.getElementById('qNumberDisplay').textContent = index + 1;
-            document.getElementById('questionContent').innerHTML = siapkanHtml(q.pertanyaan);
+            document.getElementById('questionContent').innerHTML = q.pertanyaan;
             raguCheckbox.checked = previewRagu[index];
             
             const tipe = String(q.tipe || '').toUpperCase();
@@ -830,7 +762,7 @@
             
             const cleanContent = (opt, content) => {
                 const regexClean = new RegExp(`^(\\s*(?:<[^>]+>\\s*)*)${opt}[\\.\\)]\\s+`, 'i');
-                return siapkanHtml(content.replace(regexClean, '$1'));
+                return content.replace(regexClean, '$1'); 
             };
 
             if (isBS) {
@@ -930,27 +862,25 @@
             }
 
             tampilkanKunci(index, isBS);
-            prefetchGambar(index + 1);
 
             document.getElementById('prevBtn').disabled = (index === 0);
             document.getElementById('nextBtn').textContent = (index === currentExamQuestions.length - 1) ? 'Selesai Preview' : 'Selanjutnya';
         }
 
         document.getElementById('prevBtn').addEventListener('click', () => {
-            if (currentQuestionIndex > 0) pindahSoal(currentQuestionIndex - 1);
+            if (currentQuestionIndex > 0) displayQuestion(currentQuestionIndex - 1);
         });
 
         document.getElementById('nextBtn').addEventListener('click', () => {
             if (currentQuestionIndex < currentExamQuestions.length - 1) {
-                pindahSoal(currentQuestionIndex + 1);
+                displayQuestion(currentQuestionIndex + 1);
             } else {
                 showExitModal();
             }
         });
 
         document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
-            const terbuka = document.getElementById('sidebarContent').classList.toggle('expanded');
-            document.getElementById('toggleSidebarBtn').textContent = terbuka ? 'Daftar Soal ▲' : 'Daftar Soal ▼';
+            document.getElementById('sidebarContent').classList.toggle('expanded');
         });
 
         toggleKunciBtn.addEventListener('click', () => {
@@ -973,177 +903,24 @@
         document.getElementById('close-warning-btn').addEventListener('click', () => { warningModal.style.display = 'none'; });
         updateSoalBtn.addEventListener('click', handleUpdateSoal);
 
-        // ===== Util tampilan =====
-        const toastContainer = document.getElementById('toast-container');
-        const examBody = document.getElementById('examBody');
-
-        function showToast(pesan, tipe = 'info') {
-            const el = document.createElement('div');
-            el.className = `toast ${tipe}`;
-            el.textContent = pesan;
-            toastContainer.appendChild(el);
-            requestAnimationFrame(() => el.classList.add('show'));
-            setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 4500);
-        }
-
-        // Pindah soal lewat navigasi: gulir ke atas dan tutup daftar soal di layar kecil.
-        function pindahSoal(index) {
-            displayQuestion(index);
-            examBody.scrollTo({ top: 0 });
-            if (window.innerWidth < 768) {
-                document.getElementById('sidebarContent').classList.remove('expanded');
-                document.getElementById('toggleSidebarBtn').textContent = 'Daftar Soal ▼';
-            }
-        }
-
-        // Gambar base64 (soal lama) tidak dirender agar HP tidak berat/hang; diganti penanda.
-        // Gambar lain dimuat malas (lazy) supaya hemat kuota dan cepat.
-        const GAMBAR_PENGGANTI = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="260" height="80"><rect width="100%" height="100%" fill="#fff3cd" stroke="#e0a800"/><text x="130" y="45" font-family="sans-serif" font-size="13" text-anchor="middle" fill="#664d03">Gambar belum diunggah ke GitHub</text></svg>');
-
-        function siapkanHtml(html) {
-            return String(html ?? '')
-                .replace(/(<img\b[^>]*?\ssrc\s*=\s*)(["'])data:image\/[^"']*\2/gi, `$1"${GAMBAR_PENGGANTI}"`)
-                .replace(/<img\b/gi, '<img loading="lazy" decoding="async"');
-        }
-
-        // Memuat gambar soal berikutnya lebih dulu agar tidak menunggu saat pindah soal.
-        function prefetchGambar(index) {
-            const q = currentExamQuestions[index];
-            if (!q) return;
-            const teks = [q.pertanyaan, q.pilihanA, q.pilihanB, q.pilihanC, q.pilihanD].join(' ');
-            const pola = /<img\b[^>]*?\ssrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi;
-            let m;
-            while ((m = pola.exec(teks))) { new Image().src = m[1]; }
-        }
-
-        function tampilkanPeringatanBerat(daftar) {
-            const el = document.getElementById('peringatanBerat');
-            if (!daftar || daftar.length === 0) { el.style.display = 'none'; el.textContent = ''; return; }
-            el.textContent = `Soal nomor ${daftar.join(', ')} masih menyimpan gambar base64 yang berat (belum diunggah ke GitHub). Gambarnya diganti penanda di preview. Buka Bank Soal lalu "Kirim & Simpan" ulang agar ringan untuk siswa.`;
-            el.style.display = 'block';
-        }
-
-        // Modal: ketuk area gelap atau tekan Esc untuk menutup.
-        exitConfirmModal.addEventListener('click', (e) => { if (e.target === exitConfirmModal) exitConfirmModal.style.display = 'none'; });
-        warningModal.addEventListener('click', (e) => { if (e.target === warningModal) warningModal.style.display = 'none'; });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { exitConfirmModal.style.display = 'none'; warningModal.style.display = 'none'; }
-        });
-
-        // ===== Login admin mandiri =====
-        const KUNCI_LOGIN_PREVIEW = kunciPenyimpanan('previewLoginTime', KELAS);
-        const loginForm = document.getElementById('login-form');
-        const loginEmail = document.getElementById('login-email');
-        const loginPassword = document.getElementById('login-password');
-        const loginBtn = document.getElementById('login-btn');
-        const aksesPesan = document.getElementById('akses-pesan');
-        document.getElementById('login-kelas').textContent = KELAS;
-
-        function catatLogin() { try { localStorage.setItem(KUNCI_LOGIN_PREVIEW, String(Date.now())); } catch (e) { /* abaikan */ } }
-        function hapusCatatanLogin() { try { localStorage.removeItem(KUNCI_LOGIN_PREVIEW); } catch (e) { /* abaikan */ } }
-        function sesiPreviewValid() {
-            try {
-                const waktu = parseInt(localStorage.getItem(KUNCI_LOGIN_PREVIEW), 10);
-                const selisih = Date.now() - waktu;
-                return !!waktu && selisih >= 0 && selisih < SESI_ADMIN_MS;
-            } catch (e) { return false; }
-        }
-
-        function tampilkanAkses(pesan) {
-            aksesPesan.textContent = pesan || '';
-            aksesPesan.classList.toggle('tampil', !!pesan);
-            showView('akses');
-        }
-
-        function pesanGalatLogin(err) {
-            const kode = (err && err.code) || '';
-            if (kode === 'bukan-admin') return `Akun ini bukan admin kelas ${KELAS}.`;
-            if (['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found'].includes(kode)) return 'Email atau kata sandi salah.';
-            if (kode === 'auth/invalid-email') return 'Format email tidak valid.';
-            if (kode === 'auth/user-disabled') return 'Akun ini dinonaktifkan.';
-            if (kode === 'auth/too-many-requests') return 'Terlalu banyak percobaan gagal. Tunggu beberapa menit lalu coba lagi.';
-            if (kode === 'auth/network-request-failed') return 'Koneksi internet bermasalah. Periksa jaringan lalu coba lagi.';
-            if (/permission/i.test((err && err.message) || '')) return `Akun ini tidak punya izin admin untuk kelas ${KELAS}.`;
-            return `Gagal: ${(err && err.message) || 'terjadi kesalahan.'}`;
-        }
-
-        async function keluarDariSesi() {
-            try { await signOut(auth); } catch (e) { /* abaikan */ }
-            hapusCatatanLogin();
-            bankSoalCache = [];
-        }
-
-        async function bukaAplikasi() {
-            showView('loading');
-            loadingText.textContent = 'Memuat daftar bank soal...';
-            await muatDaftarBankSoal();
-            populateDropdowns();
-            const jalurDariTautan = new URLSearchParams(window.location.search).get('jalur');
-            if (jalurDariTautan) await mulaiPreview(jalurDariTautan);
-            else showView('selection');
-        }
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = loginEmail.value.trim();
-            const sandi = loginPassword.value;
-            if (!email || !sandi) { tampilkanAkses('Email dan kata sandi wajib diisi.'); return; }
-            loginBtn.disabled = true;
-            loginBtn.textContent = 'Memeriksa...';
-            aksesPesan.classList.remove('tampil');
-            try {
-                const kredensial = await signInWithEmailAndPassword(auth, email, sandi);
-                if (!adalahAdmin(kredensial.user)) {
-                    await keluarDariSesi();
-                    const galat = new Error('bukan admin'); galat.code = 'bukan-admin';
-                    throw galat;
-                }
-                catatLogin();
-                loginPassword.value = '';
-                await bukaAplikasi();
-            } catch (err) {
-                console.error('Login gagal:', err);
-                if (auth.currentUser && !adalahAdmin(auth.currentUser)) await keluarDariSesi();
-                tampilkanAkses(pesanGalatLogin(err));
-            } finally {
-                loginBtn.disabled = false;
-                loginBtn.textContent = 'Masuk';
-            }
-        });
-
-        document.getElementById('toggle-sandi').addEventListener('click', (e) => {
-            const tampil = loginPassword.type === 'password';
-            loginPassword.type = tampil ? 'text' : 'password';
-            e.target.textContent = tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
-        });
-
-        document.getElementById('btn-logout').addEventListener('click', async () => {
-            await keluarDariSesi();
-            loginEmail.value = '';
-            tampilkanAkses('');
-        });
-
         async function initApp() {
             checkDevice();
             try {
-                loadingText.textContent = 'Memeriksa sesi admin...';
-                await auth.authStateReady();
-                const user = auth.currentUser;
-                if (user && adalahAdmin(user) && sesiPreviewValid()) {
-                    await bukaAplikasi();
-                    return;
+                if (!(await pastikanSesiAdmin())) return;
+                loadingText.textContent = 'Memuat daftar bank soal...';
+                await muatDaftarBankSoal();
+                populateDropdowns();
+
+                const jalurDariTautan = new URLSearchParams(window.location.search).get('jalur');
+                if (jalurDariTautan) {
+                    await mulaiPreview(jalurDariTautan);
+                } else {
+                    showView('selection');
                 }
-                if (user) {
-                    const admin = adalahAdmin(user);
-                    await keluarDariSesi();
-                    tampilkanAkses(admin ? 'Sesi login berakhir (maksimal 24 jam). Silakan masuk kembali.' : `Akun tersebut bukan admin kelas ${KELAS}.`);
-                    return;
-                }
-                tampilkanAkses('');
             } catch (err) {
                 console.error("Gagal memulai preview:", err);
-                if (/permission/i.test(err.message)) await keluarDariSesi();
-                tampilkanAkses(pesanGalatLogin(err));
+                const pesan = /permission/i.test(err.message) ? 'Akun ini tidak punya izin admin. Silakan login lewat Panel Admin.' : `Gagal memuat: ${err.message}`;
+                tampilkanAkses(pesan);
             }
         }
 

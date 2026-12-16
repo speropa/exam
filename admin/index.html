@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=0.67" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
-<link rel="stylesheet" href="../admin/admin.css?v=2">
+<link rel="stylesheet" href="admin.css?v=1">
 </head>
 <body>
   <div class="sidebar" id="sidebar">
@@ -18,9 +18,15 @@
       <button id="dashboardMenuBtn" data-section-id="dashboardSection" onclick="handleMenuClick(this)" title="Dashboard">
           <i class="fas fa-tachometer-alt"></i><span class="menu-text">Dashboard</span>
       </button>
-      <button id="bankSoalMenuBtn" data-section-id="bankSoalSection" onclick="handleMenuClick(this)" title="Bank Soal">
-          <i class="fas fa-book"></i><span class="menu-text">Bank Soal</span>
+      <button id="bankSoalMenuBtn" data-section-id="bankSoalSection" onclick="toggleBankSoalSubmenu(this)" title="Bank Soal">
+          <i class="fas fa-book"></i><span class="menu-text">Bank Soal</span><i class="fas fa-chevron-down submenu-caret" id="bankSoalCaret"></i>
       </button>
+      <div class="sidebar-submenu" id="bankSoalSubmenu">
+          <button class="submenu-item" id="sidebar-bs-tab-mata-pelajaran" onclick="handleBankSoalSubmenuClick('mata-pelajaran')"><span class="menu-text">Mata Pelajaran</span></button>
+          <button class="submenu-item" id="sidebar-bs-tab-tahun-ajaran" onclick="handleBankSoalSubmenuClick('tahun-ajaran')"><span class="menu-text">Tahun Ajaran</span></button>
+          <button class="submenu-item" id="sidebar-bs-tab-topik-ujian" onclick="handleBankSoalSubmenuClick('topik-ujian')"><span class="menu-text">Topik Ujian</span></button>
+          <button class="submenu-item" id="sidebar-bs-tab-bank-soal" onclick="handleBankSoalSubmenuClick('bank-soal')"><span class="menu-text">Bank Soal</span></button>
+      </div>
       <button id="tokenMenuBtn" data-section-id="tokenSection" onclick="handleMenuClick(this)" title="Token">
           <i class="fas fa-key"></i><span class="menu-text">Token</span>
       </button>
@@ -81,56 +87,60 @@
       <div id="bankSoalSection" class="dashboard-section container" style="display: flex; flex-direction: column; flex: 1; margin-bottom: 0; min-height: 0; padding: 0; position: relative; border-radius: 8px; overflow: hidden;">
 
         <div id="bs-app-shell">
+            <header class="bs-top-header">
+                <div class="bs-header-content">
+                    <nav class="bs-top-nav">
+                        <a onclick="bsSwitchTab('mata-pelajaran')" id="bs-tab-mata-pelajaran" class="bs-nav-link active"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"></path></svg><span>Mata Pelajaran</span></a>
+                        <a onclick="bsSwitchTab('tahun-ajaran')" id="bs-tab-tahun-ajaran" class="bs-nav-link"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg><span>Tahun Ajaran</span></a>
+                        <a onclick="bsSwitchTab('topik-ujian')" id="bs-tab-topik-ujian" class="bs-nav-link"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg><span>Topik Ujian</span></a>
+                        <a onclick="bsSwitchTab('bank-soal')" id="bs-tab-bank-soal" class="bs-nav-link"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg><span>Bank Soal</span></a>
+                    </nav>
+                </div>
+            </header>
+
             <main class="bs-main-content">
-                <div class="bs-view-header"><h2>Bank Soal</h2></div>
-            <section class="bs-accordion-item bs-panel active" id="bs-panel-bank-soal">
-                <div class="bs-accordion-header bs-level-1-header" onclick="window.bsApp.toggleAccordion(this)">
-                    <div class="bs-accordion-title-wrapper"><div class="bs-accordion-title"><i class="fas fa-folder-open"></i>Tinjauan Bank Soal</div></div>
-                    <svg class="bs-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-                <div class="bs-accordion-content open">
-                    <div id="bank-soal-hierarchy"></div>
-                </div>
-            </section>
-            <section class="bs-accordion-item bs-panel" id="bs-panel-mapel">
-                <div class="bs-accordion-header bs-level-1-header" onclick="window.bsApp.toggleAccordion(this)">
-                    <div class="bs-accordion-title-wrapper"><div class="bs-accordion-title"><i class="fas fa-book"></i>Manajemen Mata Pelajaran</div></div>
-                    <svg class="bs-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-                <div class="bs-accordion-content">
-                    <div class="bs-panel-toolbar">
-                        <button class="bs-btn bs-btn-danger" id="empty-mapel-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
-                        <button class="bs-btn" id="add-mapel-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Mapel</span></button>
+
+                <div id="mata-pelajaran-view" class="bs-content-view active">
+                    <div class="bs-view-header">
+                        <h2>Manajemen Mata Pelajaran</h2>
+                        <div class="bs-header-actions">
+                            <button class="bs-btn bs-btn-danger" id="empty-mapel-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
+                            <button class="bs-btn" id="add-mapel-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Mapel</span></button>
+                        </div>
                     </div>
-                    <div class="bs-card"><div class="bs-table-wrapper"><table><thead><tr><th style="width: 50px;">No</th><th>Mata Pelajaran</th><th style="width: 100px;">Aksi</th></tr></thead><tbody id="mapel-table-body"></tbody></table></div></div>
+                    <div class="bs-card">
+                        <div class="bs-table-wrapper">
+                            <table><thead><tr><th style="width: 50px;">No</th><th>Mata Pelajaran</th><th style="width: 100px;">Aksi</th></tr></thead><tbody id="mapel-table-body"></tbody></table>
+                        </div>
+                    </div>
                 </div>
-            </section>
-            <section class="bs-accordion-item bs-panel" id="bs-panel-ta">
-                <div class="bs-accordion-header bs-level-1-header" onclick="window.bsApp.toggleAccordion(this)">
-                    <div class="bs-accordion-title-wrapper"><div class="bs-accordion-title"><i class="fas fa-calendar-alt"></i>Manajemen Tahun Ajaran</div></div>
-                    <svg class="bs-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-                <div class="bs-accordion-content">
-                    <div class="bs-panel-toolbar">
-                        <button class="bs-btn bs-btn-danger" id="empty-ta-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
-                        <button class="bs-btn" id="add-ta-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Tahun Ajaran</span></button>
+
+                <div id="tahun-ajaran-view" class="bs-content-view">
+                    <div class="bs-view-header">
+                        <h2>Manajemen Tahun Ajaran</h2>
+                        <div class="bs-header-actions">
+                            <button class="bs-btn bs-btn-danger" id="empty-ta-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
+                            <button class="bs-btn" id="add-ta-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Tahun Ajaran</span></button>
+                        </div>
                     </div>
                     <div class="bs-card"><div class="bs-table-wrapper"><table><thead><tr><th style="width: 50px;">No</th><th>Tahun Ajaran</th><th style="width: 100px;">Status</th><th style="width: 100px;">Aksi</th></tr></thead><tbody id="ta-table-body"></tbody></table></div></div>
                 </div>
-            </section>
-            <section class="bs-accordion-item bs-panel" id="bs-panel-ujian">
-                <div class="bs-accordion-header bs-level-1-header" onclick="window.bsApp.toggleAccordion(this)">
-                    <div class="bs-accordion-title-wrapper"><div class="bs-accordion-title"><i class="fas fa-clipboard-list"></i>Manajemen Topik Ujian</div></div>
-                    <svg class="bs-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-                <div class="bs-accordion-content">
-                    <div class="bs-panel-toolbar">
-                        <button class="bs-btn bs-btn-danger" id="empty-ujian-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
-                        <button class="bs-btn" id="add-ujian-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Topik</span></button>
+
+                <div id="topik-ujian-view" class="bs-content-view">
+                    <div class="bs-view-header">
+                        <h2>Manajemen Topik Ujian</h2>
+                        <div class="bs-header-actions">
+                            <button class="bs-btn bs-btn-danger" id="empty-ujian-btn" title="Kosongkan"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg><span>Kosongkan</span></button>
+                            <button class="bs-btn" id="add-ujian-btn"><svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"></path></svg><span>Tambah Topik</span></button>
+                        </div>
                     </div>
                     <div class="bs-card"><div class="bs-table-wrapper"><table><thead><tr><th style="width: 50px;">No</th><th>Topik Ujian</th><th style="width: 100px;">Status</th><th style="width: 100px;">Aksi</th></tr></thead><tbody id="ujian-table-body"></tbody></table></div></div>
                 </div>
-            </section>
+
+                <div id="bank-soal-view" class="bs-content-view">
+                    <div class="bs-view-header"><h2>Tinjauan Bank Soal</h2></div>
+                    <div id="bank-soal-hierarchy"></div>
+                </div>
             </main>
         </div>
 
@@ -207,7 +217,7 @@
                                 <span>NO</span>
                             </div>
                         </th>
-                        <th>NIS</th>
+                        <th>ID SISWA</th>
                         <th>NAMA</th>
                         <th>KELAS</th>
                         <th>RUANG</th>
@@ -339,7 +349,7 @@
                         <span>NO</span>
                     </div>
                 </th>
-                <th>NIS</th>
+                <th>ID SISWA</th>
                 <th>NAMA</th>
                 <th>KELAS</th>
                 <th>RUANG</th>
@@ -439,7 +449,7 @@
     </div>
   </div>
 
-  <div id="addStudentModal" class="modal"><div class="modal-content"><h4>Tambah Peserta Baru</h4><form id="addStudentForm"><p id="addStudentErrorMsg" class="error"></p><label for="newStudentNis">NIS</label><input type="text" id="newStudentNis" placeholder="Nomor Induk Siswa" required /><label for="newStudentName">Nama Siswa</label><input type="text" id="newStudentName" placeholder="Nama Lengkap Siswa" required /><label for="newStudentClass">Kelas</label><input type="text" id="newStudentClass" placeholder="Contoh: 9A, 9B, 9C" required /><label for="newStudentRoom">Ruang</label><input type="text" id="newStudentRoom" placeholder="Contoh: 01, 02, dsb" required /><div class="modal-buttons"><button type="button" onclick="closeAddStudentModal()" class="cancel-button">Batal</button><button type="submit">Tambah</button></div></form></div></div>
+  <div id="addStudentModal" class="modal"><div class="modal-content"><h4>Tambah Peserta Baru</h4><form id="addStudentForm"><p id="addStudentErrorMsg" class="error"></p><label for="newStudentId">NIS</label><input type="text" id="newStudentId" placeholder="Nomor Induk Siswa" required /><label for="newStudentName">Nama Siswa</label><input type="text" id="newStudentName" placeholder="Nama Lengkap Siswa" required /><label for="newStudentClass">Kelas</label><input type="text" id="newStudentClass" placeholder="Contoh: 9A, 9B, 9C" required /><label for="newStudentRoom">Ruang</label><input type="text" id="newStudentRoom" placeholder="Contoh: 01, 02, dsb" required /><div class="modal-buttons"><button type="button" onclick="closeAddStudentModal()" class="cancel-button">Batal</button><button type="submit">Tambah</button></div></form></div></div>
   <div id="deleteModal" class="modal"><div class="modal-content"><h4 style="text-align:center;">Hapus Token</h4><p>Yakin ingin menghapus token ini?</p><div class="modal-buttons"><button onclick="closeDeleteModal()" class="cancel-button">Batal</button><button onclick="confirmDelete()" class="confirm-button">Hapus</button></div></div></div>
   <div id="forceActiveModal" class="modal"><div class="modal-content"><h4>Aktifkan Token Secara Paksa?</h4><p>Token ini akan dapat diakses kapanpun, mengabaikan jadwal yang ada.</p><div class="modal-buttons"><button onclick="closeForceActiveModal()" class="cancel-button">Batal</button><button onclick="confirmForceActive()" class="confirm-button">Ya, Aktifkan</button></div></div></div>
   <div id="forceInactiveModal" class="modal"><div class="modal-content"><h4>Nonaktifkan Mode Paksa?</h4><p>Token akan kembali ke pengaturan jadwal semula.</p><div class="modal-buttons"><button onclick="closeForceInactiveModal()" class="cancel-button">Batal</button><button onclick="confirmForceInactive()" class="confirm-button">Ya, Nonaktifkan</button></div></div></div>
@@ -447,8 +457,8 @@
   <div id="copyPrintModal" class="modal"><div class="modal-content"><h4 id="copyPrintModalTitle"></h4><div id="genericExportOptions"><button onclick="copyTableToClipboard()" class="confirm-button" style="width: 100%; margin-bottom: 10px;"><i class="fas fa-copy"></i> Salin Tabel</button><p style="font-size: 0.9em; color: #555; text-align: center;">Salin tabel kemudian paste ke Word atau Excel.</p></div><div id="scoreExportOptions" style="display: none; flex-direction: column; gap: 10px;"><ol style="font-size: 0.9em; color: #555; margin-bottom: 5px; margin-top: 0; padding-left: 20px;"><li>Salinlah tabel</li><li>Buka spreadsheet atau Ms. Excel</li><li>Paste dan edit sesuai keinginan</li></ol><button onclick="copyTableToClipboard()" class="text-button blue-gray" style="width: 100%; justify-content: center; padding: 12px;"><i class="fas fa-copy"></i> Salin Tabel</button></div><div id="tokenExportOptions" style="display: none; flex-direction: column; gap: 10px;"><ol style="font-size: 0.9em; color: #555; margin-bottom: 5px; margin-top: 0; padding-left: 20px;"><li>Salinlah tabel</li><li>Buka spreadsheet atau Ms. Excel</li><li>Paste dan edit sesuai keinginan</li></ol><button onclick="copyTableToClipboard()" class="text-button blue-gray" style="width: 100%; justify-content: center; padding: 12px;"><i class="fas fa-copy"></i> Salin Tabel</button></div><div style="text-align: right; margin-top: 20px;"><button onclick="closeCopyPrintModal()" class="cancel-button">Batal</button></div></div></div>
   <div id="setlokasiModal" class="modal"><div class="modal-content" style="text-align: center;"><h4>Pengaturan Lokasi</h4><button onclick="aktifkanLokasi()" class="confirm-button">Aktifkan</button><button onclick="openGantiRadiusModal()" class="warning-button">Ganti Radius</button><button onclick="nonaktifkanLokasi()" class="cancel-button">Nonaktifkan</button><button onclick="closeSetlokasiModal()" class="gray text-button" style="margin-top: 10px;">Batal</button></div></div>
   <div id="gantiRadiusModal" class="modal"><div class="modal-content"><h4>Ganti Radius Lokasi (meter)</h4><label for="radiusMeter">Radius (meter):</label><input type="number" id="radiusMeter" placeholder="Contoh: 75" required /><div style="text-align: center; margin-top: 10px;"><button onclick="closeGantiRadiusModal()" class="cancel-button">Batal</button><button onclick="gantiRadiusDanAktifkan()" class="confirm-button">Ganti & Aktifkan</button></div></div></div>
-  <div id="accessDetailModal" class="modal"><div class="modal-content" style="max-width: 700px;"><h4 id="accessDetailTokenTitle">Detail Akses Token: [Token]</h4><div class="table-responsive"><table id="accessDetailTable"><thead><tr><th>NO</th><th>NIS</th><th>NAMA SISWA</th><th>KELAS</th><th>STATUS AKSES</th><th>WAKTU AKSES PERTAMA</th></tr></thead><tbody id="accessDetailTableBody"></tbody></table></div><button onclick="closeAccessDetailModal()" style="margin-top: 20px;">Tutup</button></div></div>
-  <div id="editStudentModal" class="modal"><div class="modal-content"><h4>Edit Data Siswa</h4><p id="editStudentErrorMsg" class="error"></p><label for="modalStudentNis">NIS</label><input type="text" id="modalStudentNis" required disabled style="background-color: #eee; cursor: not-allowed;" title="Edit NIS melalui hapus dan tambah baru jika salah" /><label for="modalStudentName">Nama Siswa</label><input type="text" id="modalStudentName" required disabled style="background-color: #eee; cursor: not-allowed;" title="Edit Nama melalui hapus dan tambah baru jika salah" /><label for="modalStudentClass">Kelas</label><input type="text" id="modalStudentClass" placeholder="Contoh: 9A, 9B, 9C" required /><label for="modalStudentRoom">Ruang</label><input type="text" id="modalStudentRoom" placeholder="Contoh: 01, 02, dsb" required /><div class="modal-buttons"><button type="button" onclick="closeEditStudentModal()" class="cancel-button">Batal</button><button onclick="confirmEditStudent()">Simpan</button></div></div></div>
+  <div id="accessDetailModal" class="modal"><div class="modal-content" style="max-width: 700px;"><h4 id="accessDetailTokenTitle">Detail Akses Token: [Token]</h4><div class="table-responsive"><table id="accessDetailTable"><thead><tr><th>NO</th><th>ID SISWA</th><th>NAMA SISWA</th><th>KELAS</th><th>STATUS AKSES</th><th>WAKTU AKSES PERTAMA</th></tr></thead><tbody id="accessDetailTableBody"></tbody></table></div><button onclick="closeAccessDetailModal()" style="margin-top: 20px;">Tutup</button></div></div>
+  <div id="editStudentModal" class="modal"><div class="modal-content"><h4>Edit Data Siswa</h4><p id="editStudentErrorMsg" class="error"></p><label for="modalStudentId">NIS</label><input type="text" id="modalStudentId" required disabled style="background-color: #eee; cursor: not-allowed;" title="Edit NIS melalui hapus dan tambah baru jika salah" /><label for="modalStudentName">Nama Siswa</label><input type="text" id="modalStudentName" required disabled style="background-color: #eee; cursor: not-allowed;" title="Edit Nama melalui hapus dan tambah baru jika salah" /><label for="modalStudentClass">Kelas</label><input type="text" id="modalStudentClass" placeholder="Contoh: 9A, 9B, 9C" required /><label for="modalStudentRoom">Ruang</label><input type="text" id="modalStudentRoom" placeholder="Contoh: 01, 02, dsb" required /><div class="modal-buttons"><button type="button" onclick="closeEditStudentModal()" class="cancel-button">Batal</button><button onclick="confirmEditStudent()">Simpan</button></div></div></div>
   <div id="deleteStudentConfirmModal" class="modal"><div class="modal-content"><h4 style="text-align:center;">Hapus Siswa</h4><p>Yakin ingin menghapus siswa ini?</p><div class="modal-buttons"><button onclick="closeDeleteStudentConfirmModal()" class="cancel-button">Batal</button><button onclick="confirmDeleteStudent()" class="confirm-button">Hapus</button></div></div></div>
   <div id="importStudentModal" class="modal"><div class="modal-content"><h4>Import Data Peserta dari CSV</h4><p style="font-size: 0.9em; color: #555; text-align: left;">Perhatikan hal-hal berikut!<br>1. Siapkan data peserta dengan 4 kolom: NIS (huruf/angka), Nama Lengkap, Kelas (contoh 9A), dan Ruang<br>2. Simpan file dengan format *.csv (comma delimited)<br>3. Pastikan tidak ada kolom tambahan</p><a href="https://drive.google.com/uc?export=download&id=16rzsLjQ3AVm0wIPqWnzsauzbrwGfO7An" target="_blank" style="display: block; text-align: center; margin: 15px 0; padding: 10px 20px; background-color: #28a745; color: white; text-decoration: none; border-radius: 5px;">Unduh Template CSV</a> <input type="file" id="csvFileInput" accept=".csv" style="margin-top: 15px; margin-bottom: 10px;" /><p id="importFileError" class="error"></p><div class="modal-buttons"><button onclick="closeImportStudentModal()" class="cancel-button">Batal</button><button onclick="processCsvFile()">Mulai Impor</button></div></div></div>
   <div id="importResultModal" class="modal"><div class="modal-content"><h4>Hasil Impor Data Siswa</h4><p id="importResultSummary"></p><ul id="importResultDetails" style="text-align: left; max-height: 200px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 5px;"></ul><button onclick="closeImportResultModal()">Tutup</button></div></div>
@@ -537,6 +547,6 @@
     </div>
   </div>
 
-<script type="module" src="../admin/admin.js?v=2"></script>
+<script type="module" src="admin.js?v=1"></script>
 </body>
 </html>

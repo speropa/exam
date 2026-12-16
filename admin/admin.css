@@ -13,6 +13,13 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
     .sidebar-nav button:hover { background-color: #34495e; transform: translateX(5px); }
     .sidebar-nav button.active { background-color: #3498db; font-weight: bold; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
 
+    .sidebar-nav button .submenu-caret { margin-left: auto; width: auto; font-size: 0.85em; transition: transform 0.3s ease; }
+    .sidebar-nav button .submenu-caret.rotated { transform: rotate(180deg); }
+    .sidebar-submenu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; margin-bottom: 0; }
+    .sidebar-submenu.open { max-height: 300px; margin-bottom: 10px; }
+    .sidebar-nav .sidebar-submenu button.submenu-item { padding: 9px 20px 9px 52px; margin-bottom: 4px; font-size: 14px; color: #ecf0f1; background-color: rgba(255,255,255,0.05); }
+    .sidebar-nav .sidebar-submenu button.submenu-item:hover { background-color: #34495e; }
+    .sidebar-nav .sidebar-submenu button.submenu-item.active { background-color: #2980b9; font-weight: bold; box-shadow: none; }
 
     #studentStatusMenuBtn { position: relative; }
     .menu-badge { margin-left: auto; background-color: #e74c3c; color: white; font-size: 12px; font-weight: bold; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: none; align-items: center; justify-content: center; box-sizing: border-box; animation: badgePulse 1.5s infinite; }
@@ -208,11 +215,19 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
         --bs-header-bg: #FFFFFF;
     }
     #bs-app-shell { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+    .bs-top-header { background-color: var(--bs-header-bg); padding: 0 20px; border-bottom: 1px solid #dcdcdc; }
+    .bs-header-content { display: flex; align-items: center; max-width: 1400px; margin: 0 auto; }
+    .bs-top-nav { display: flex; flex-grow: 1; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 5px; }
+    .bs-top-nav::-webkit-scrollbar { display: none; }
+    .bs-nav-link { display: flex; align-items: center; gap: 10px; padding: 15px 16px; text-decoration: none; color: var(--bs-text-light); border-bottom: 3px solid transparent; margin-bottom: -1px; font-weight: 500; font-size: 0.95rem; transition: all 0.2s ease; white-space: nowrap; cursor: pointer;}
+    .bs-nav-link:hover { color: var(--bs-primary-color); background-color: rgba(52, 152, 219, 0.05); }
+    .bs-nav-link.active { color: var(--bs-primary-color); border-bottom-color: var(--bs-primary-color); font-weight: 700; }
+    .bs-nav-link svg { width: 18px; height: 18px; }
     .bs-main-content { padding: 20px; flex-grow: 1; overflow-y: auto; }
+    .bs-content-view { display: none; }
+    .bs-content-view.active { display: block; animation: bsFadeIn 0.4s ease-out; }
+    @keyframes bsFadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     .bs-view-header { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; margin-bottom: 24px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
-    .bs-panel-toolbar { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .bs-panel .bs-card { background: #fff; }
-    .bs-panel .bs-accordion-title i { color: var(--bs-primary-color); width: 20px; text-align: center; }
     .bs-view-header h2 { margin: 0; font-size: 1.5rem; font-weight: 700; color: #2c3e50; }
     .bs-header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .bs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border: none; border-radius: 6px; background-color: var(--bs-primary-color); color: white; font-size: 0.95rem; font-weight: 500; cursor: pointer; text-decoration: none; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin: 0; }
@@ -296,6 +311,7 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
       .sidebar-nav button:hover { transform: none; }
       .sidebar-nav button .menu-text { display: none; }
       .sidebar-nav button i { font-size: 1.2rem; width: auto; margin: 0; }
+      .sidebar-submenu, .sidebar-nav button .submenu-caret { display: none !important; }
       .menu-badge { position: absolute; top: -3px; right: -3px; margin-left: 0; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
       .main-content { padding: 10px; width: calc(100% - 60px); height: 100vh; overflow-y: auto; }
       .container { padding: 10px; }
@@ -321,12 +337,14 @@ html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
       .pagination-controls { flex-direction: row; gap: 5px; }
       .pagination-controls button { width: auto; padding: 6px 10px; }
 
+      .bs-top-header { padding: 0 10px; }
       .bs-main-content { padding: 10px; }
       .bs-view-header h2 { font-size: 1.2em; }
-      .bs-panel-toolbar .bs-btn span { display: none; }
-      .bs-panel-toolbar .bs-btn { padding: 10px; }
       .bs-header-actions .bs-btn span { display: none; }
       .bs-header-actions .bs-btn { padding: 10px; }
+      .bs-nav-link span { display: none; }
+      .bs-nav-link svg { margin: 0 auto; }
+      .bs-nav-link { padding: 12px; }
       .bs-dynamic-access-row { flex-direction: row; flex-wrap: wrap; }
       .bs-dynamic-access-row .bs-form-group:first-child { width: 80px; }
       .bs-dynamic-access-row .bs-form-group:nth-child(2) { width: calc(100% - 140px); flex: unset; }
