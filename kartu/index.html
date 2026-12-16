@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Cetak Kartu Peserta Ujian</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
@@ -366,6 +366,11 @@
             background-size: 110mm auto;
             opacity: 0.05; pointer-events: none; z-index: 0;
         }
+
+        /* Dimuat di dalam iframe panel admin: ruang lebih lega untuk konten, tanpa gulir ganda */
+        body.dalam-iframe { padding: 10px; min-height: 0; }
+        .download-button:disabled, .action-button:disabled { opacity: 0.6; cursor: not-allowed; }
+        .info-kosong { text-align: center; color: #555; margin: 10px 0 20px; }
     </style>
 </head>
 <body>
@@ -377,6 +382,7 @@
         </div>
     </div>
     <div class="main-app-view-container" id="main-app-view-container" style="display: none;">
+        <p id="info-kosong" class="info-kosong" style="display:none;">Belum ada kartu yang ditampilkan. Klik "GANTI DATA KARTU UJIAN" lalu SIMPAN untuk membuat kartu.</p>
         <div class="action-buttons-after-render">
             <button id="change-data-btn" class="action-button"><i class="fas fa-sync-alt"></i> GANTI DATA KARTU UJIAN</button>
             <button id="download-cards-btn" class="download-button">
@@ -444,10 +450,16 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
         import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
         import { getAuth } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
-        import { firebaseConfig, KELAS } from "../firebase-config.js?v=1";
+        import { firebaseConfig, KELAS, pastikanKelas, adalahAdmin } from "../firebase-config.js?v=1";
         import { sesiAdminValid } from "../bersama.js?v=1";
 
+        // Kelas (7/8/9) dibaca dari URL (kartu7, kartu8, kartu9). Bila tidak dikenali, berhenti dengan pesan jelas.
+        pastikanKelas();
+
+        // Halaman ini sengaja memakai app Firebase bawaan agar membaca sesi login Panel Admin (satu origin).
         const app = initializeApp(firebaseConfig);
+        const DALAM_IFRAME = window.parent !== window;
+        if (DALAM_IFRAME) document.body.classList.add('dalam-iframe');
         const auth = getAuth(app);
         const db = getDatabase(app);
 
@@ -455,8 +467,8 @@
         async function pastikanSesiAdmin() {
             await auth.authStateReady();
             const user = auth.currentUser;
-            if (!user || user.isAnonymous || !sesiAdminValid(KELAS)) {
-                document.getElementById('akses-pesan').textContent = 'Sesi login tidak ditemukan atau sudah berakhir. Silakan login lewat Panel Admin, lalu buka menu Cetak Kartu dari sana.';
+            if (!user || user.isAnonymous || !adalahAdmin(user) || !sesiAdminValid(KELAS)) {
+                document.getElementById('akses-pesan').textContent = `Sesi admin kelas ${KELAS} tidak ditemukan atau sudah berakhir. Silakan login lewat Panel Admin, lalu buka menu Cetak Kartu dari sana.`;
                 document.getElementById('akses-overlay').style.display = 'flex';
                 throw new Error('Sesi admin tidak ditemukan.');
             }
@@ -494,7 +506,18 @@
         const globalDownloadSpinner = document.getElementById('global-download-spinner');
 
         const signatureUrl = '../aset/ttd.png';
-        const barcodeUrl = '../aset/barcode.png';
+        // Pakai ../aset/barcode{KELAS}.png bila ada (QR tiap angkatan), jika tidak pakai ../aset/barcode.png.
+        let barcodeUrl = '../aset/barcode.png';
+        async function pilihBarcode() {
+            const kandidat = `../aset/barcode${KELAS}.png`;
+            const ada = await new Promise(selesai => {
+                const gambar = new Image();
+                gambar.onload = () => selesai(true);
+                gambar.onerror = () => selesai(false);
+                gambar.src = kandidat;
+            });
+            barcodeUrl = ada ? kandidat : '../aset/barcode.png';
+        }
 
         const padNumber = (num, length) => String(num).padStart(length, '0');
         const escapeHtml = (teks) => String(teks ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -509,7 +532,7 @@
             card.innerHTML = `
                 <div class="school-logo-watermark"></div>
                 <div class="card-top-header">
-                    <img src="https://raw.githubusercontent.com/smp2pajangan/gambar/refs/heads/main/logosmpn2pjg.png" alt="Logo Sekolah" class="header-logo">
+                    <img src="https://raw.githubusercontent.com/smp2pajangan/gambar/refs/heads/main/logosmpn2pjg.png" alt="Logo Sekolah" class="header-logo" crossorigin="anonymous">
                     <div class="school-info-header"><span>SMP N 2 PAJANGAN</span><span>TAHUN AJARAN ${escapeHtml(currentExamData.academicYear)}</span></div>
                 </div>
                 <div class="card-main-title">${escapeHtml(currentExamData.examTitle)}</div>
@@ -555,7 +578,14 @@
         async function isiPilihanRombel() {
             const sebelumnya = modalRombelSelect.value;
             const snapshot = await get(ref(db, 'rombel'));
-            const daftar = snapshot.exists() ? Object.keys(snapshot.val()).sort((a, b) => a.localeCompare(b, 'id', { numeric: true })) : [];
+            let daftar = snapshot.exists() ? Object.keys(snapshot.val()) : [];
+            if (daftar.length === 0) { // cadangan: turunkan dari data siswa
+                const siswaSnap = await get(ref(db, 'siswa'));
+                if (siswaSnap.exists()) {
+                    daftar = [...new Set(Object.values(siswaSnap.val()).map(d => d && (d.rombel ?? d.kelas)).filter(Boolean).map(String))];
+                }
+            }
+            daftar.sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
             modalRombelSelect.innerHTML = '<option value="">Semua Kelas</option>' + daftar.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
             modalRombelSelect.value = daftar.includes(sebelumnya) ? sebelumnya : '';
         }
@@ -576,6 +606,7 @@
 
             try {
                 await pastikanSesiAdmin();
+                await pilihBarcode();
                 examDataModal.style.display = 'flex';
 
                 const settingsSnapshot = await get(ref(db, 'pengaturan/kartu'));
@@ -612,21 +643,36 @@
 
                 if (snapshot.exists()) {
                     const data = snapshot.val();
-                    allStudents = Object.keys(data)
-                        .map(nis => ({ nis, name: data[nis].name, rombel: data[nis].rombel, room: data[nis].room }))
-                        .filter(s => s.rombel && (!rombelTerpilih || s.rombel === rombelTerpilih));
+                    // NIS = field "nis" bila ada, jika tidak kunci node siswa. Nama field Indonesia dan Inggris sama-sama dikenali.
+                    const teks = (...nilai) => { for (const n of nilai) if (n !== undefined && n !== null && String(n).trim() !== '') return String(n).trim(); return ''; };
+                    allStudents = Object.entries(data)
+                        .filter(([, d]) => d && typeof d === 'object')
+                        .map(([kunci, d]) => ({
+                            nis: teks(d.nis, d.NIS, kunci),
+                            name: teks(d.nama, d.name),
+                            rombel: teks(d.rombel, d.kelas),
+                            room: teks(d.ruang, d.room)
+                        }))
+                        .filter(s => s.nis && s.rombel && (!rombelTerpilih || s.rombel === rombelTerpilih));
 
                     allStudents.sort((a, b) => a.rombel.localeCompare(b.rombel, 'id', { numeric: true }) || String(a.nis).localeCompare(String(b.nis), 'id', { numeric: true }));
                 }
 
                 currentExamData.rombel = rombelTerpilih;
                 renderAllCards();
+                perbaruiTampilanKosong();
                 if (allStudents.length === 0) alert('Tidak ada data siswa untuk dicetak.');
             } catch (error) {
                 console.error("Kesalahan umum saat memuat data:", error);
                 alert("Terjadi kesalahan saat memuat data siswa: " + error.message);
                 hideLoadingSpinner(modalLoadingSpinner);
             }
+        }
+
+        function perbaruiTampilanKosong() {
+            const kosong = allStudents.length === 0;
+            downloadCardsBtn.disabled = kosong;
+            document.getElementById('info-kosong').style.display = kosong ? 'block' : 'none';
         }
 
         async function showModal() {
@@ -655,8 +701,13 @@
         closeModalBtn.addEventListener('click', () => {
             hideModal();
             // Kalau kartu belum pernah ditampilkan, tutup juga jendela Cetak Kartu di Admin
-            if (mainAppViewContainer.style.display === 'none' && window.parent !== window) {
-                window.parent.postMessage({ type: 'kartu-close' }, window.location.origin);
+            if (mainAppViewContainer.style.display === 'none') {
+                if (DALAM_IFRAME) {
+                    window.parent.postMessage({ type: 'kartu-close' }, window.location.origin);
+                } else {
+                    perbaruiTampilanKosong();
+                    mainAppViewContainer.style.display = 'flex';
+                }
             }
         });
 
@@ -739,6 +790,11 @@
              
             printContainer.appendChild(elementToPrint);
             document.body.appendChild(printContainer);
+
+            // Pastikan semua gambar (logo, barcode, tanda tangan) sudah termuat sebelum dirender ke PDF.
+            await Promise.all(Array.from(elementToPrint.querySelectorAll('img')).map(img =>
+                img.complete ? Promise.resolve() : new Promise(selesai => { img.onload = img.onerror = selesai; })
+            ));
              
             const options = {
                 margin: 0,
