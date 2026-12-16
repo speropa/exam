@@ -1,8 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
-    import { getDatabase, ref, onValue, update, remove, get, set } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
+    import { getDatabase, ref, onValue, update, remove, get, set, goOffline, goOnline } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, EmailAuthProvider, reauthenticateWithCredential, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
-    import { firebaseConfig, KELAS, GITHUB_USER, GITHUB_REPO_GAMBAR, FOLDER_GAMBAR } from "../firebase-config.js?v=1";
-    import { normalisasiSoal, parseKunjab, bersihkanNama, bersihkanTA, buatJalur, kunciWaktuLoginAdmin, SESI_ADMIN_MS } from "../bersama.js?v=1";
+    import { pastikanKelas, firebaseConfig, KELAS, ADMIN_UID, GITHUB_USER, GITHUB_REPO_GAMBAR, FOLDER_GAMBAR } from "../firebase-config.js?v=2";
+    import { normalisasiSoal, parseKunjab, bersihkanNama, bersihkanTA, buatJalur, kunciWaktuLoginAdmin, catatLoginAdmin, hapusLoginAdmin, sesiAdminValid } from "../bersama.js?v=2";
+
+    // Kelas dideteksi dari URL (admin7 / admin8 / admin9). Jika tidak dikenali, halaman berhenti di sini
+    // sebelum menyentuh database mana pun.
+    pastikanKelas();
+    document.title = `Admin Ujian Speropa - Kelas ${KELAS}`;
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -10,7 +15,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
     // Semua data browser diberi awalan unik agar tidak bentrok dengan repo lain di origin yang sama.
     const NS = `exam${KELAS}_`;
-    const KUNCI_LOGIN = kunciWaktuLoginAdmin(KELAS);
+    const KUNCI_LOGIN = kunciWaktuLoginAdmin(KELAS);   // exam{KELAS}_adminLoginTime
 
     const defaultLocationCoordinate = '-7.8589546, 110.2655596';
     const FIFTEEN_MINUTES_IN_MS = 15 * 60 * 1000;
@@ -20,7 +25,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
     const PROGRESS_STUCK_MOVING_MS = 15 * 60 * 1000;
 
     const getNumericClass = () => KELAS;
-    const padStudentId = (id) => String(id);
+    const padNis = (id) => String(id);
 
     const FOLDER_DASAR = String(FOLDER_GAMBAR || '').replace(/^\/+|\/+$/g, '');
 
@@ -82,7 +87,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
     let currentStudentKey = null;
     let deleteStudentKey = null;
     let studentKeyForAction = null;
-    let studentIdForAction = null;
+    let nisForAction = null;
     let studentNameForAction = null;
     let studentClassForAction = null;
     let currentTableIdToCopy = '';
@@ -188,33 +193,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         return result;
     }
 
-    function syncBankSoalSubmenuActive() {
-        document.querySelectorAll('.submenu-item').forEach(b => b.classList.remove('active'));
-        const activeLink = document.querySelector('.bs-nav-link.active');
-        if (activeLink) document.getElementById(`sidebar-${activeLink.id}`)?.classList.add('active');
-    }
-
-    window.toggleBankSoalSubmenu = (buttonElement) => {
-        const section = document.getElementById('bankSoalSection');
-        const wasVisible = !!section && section.style.display !== 'none' && section.style.display !== '';
-        window.handleMenuClick(buttonElement);
-        const submenu = document.getElementById('bankSoalSubmenu');
-        const caret = document.getElementById('bankSoalCaret');
-        const shouldOpen = wasVisible ? !submenu.classList.contains('open') : true;
-        submenu.classList.toggle('open', shouldOpen);
-        if (caret) caret.classList.toggle('rotated', shouldOpen);
-    };
-
-    window.handleBankSoalSubmenuClick = (tabId) => {
-        window.showSection('bankSoalSection');
-        window.bsSwitchTab(tabId);
-        const submenu = document.getElementById('bankSoalSubmenu');
-        if (submenu && !submenu.classList.contains('open')) {
-            submenu.classList.add('open');
-            document.getElementById('bankSoalCaret')?.classList.add('rotated');
-        }
-    };
-
     function initializeAppUI() {
         loginSection.style.display = 'none';
         sidebar.style.display = 'flex';
@@ -234,6 +212,41 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
     let appStarted = false;
 
+    // Setelah signIn, koneksi Realtime Database bisa masih memakai identitas lama (misalnya login
+    // anonim siswa di browser yang sama) beberapa saat. Pembacaan jalur khusus admin yang terlalu
+    // cepat ditolak (PERMISSION_DENIED) dan baru berhasil setelah login ulang. Fungsi ini memaksa
+    // token baru dan menunggu sampai database benar-benar mengenali akun admin, sebelum data
+    // apa pun dimuat.
+    const tunggu = (ms) => new Promise(r => setTimeout(r, ms));
+    const adalahDitolak = (e) => /permission[_ ]denied/i.test(String(e && (e.code || e.message || e)));
+
+    async function siapkanSesiAdmin(user) {
+        const MAKS_COBA = 5;
+        let galatTerakhir = null;
+        for (let coba = 1; coba <= MAKS_COBA; coba++) {
+            try {
+                await user.getIdToken(true);
+                const snap = await get(ref(db, 'rahasia/github_token'));
+                bsGithubToken = snap.exists() ? snap.val() : null;
+                return;
+            } catch (e) {
+                galatTerakhir = e;
+                if (!adalahDitolak(e)) throw e;
+                // Sambungkan ulang koneksi database agar memakai token akun admin yang baru.
+                try { goOffline(db); await tunggu(150); goOnline(db); } catch (x) { /* abaikan */ }
+                await tunggu(400 * coba);
+            }
+        }
+        throw galatTerakhir || new Error('Akses database ditolak.');
+    }
+
+    function keluarkanPaksa(pesan) {
+        showNotification(pesan, true);
+        hapusLoginAdmin(KELAS);
+        appStarted = false;
+        signOut(auth);
+    }
+
     onAuthStateChanged(auth, async (user) => {
         // Login anonim milik siswa (di browser yang sama) bukan sesi admin.
         if (!user || user.isAnonymous) {
@@ -242,11 +255,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             return;
         }
 
-        const loginTime = parseInt(localStorage.getItem(KUNCI_LOGIN), 10);
-        if (!loginTime || (Date.now() - loginTime) > SESI_ADMIN_MS) {
-            showNotification('Sesi Anda telah habis (24 jam). Silakan login ulang.', true);
-            localStorage.removeItem(KUNCI_LOGIN);
-            signOut(auth);
+        // Akun harus admin untuk kelas pada URL ini (UID berbeda tiap project Firebase).
+        if (user.uid !== ADMIN_UID) {
+            keluarkanPaksa(`Akun ini bukan admin Kelas ${KELAS}.`);
+            return;
+        }
+
+        if (!sesiAdminValid(KELAS)) {
+            keluarkanPaksa('Sesi Anda telah habis (24 jam). Silakan login ulang.');
             return;
         }
 
@@ -255,13 +271,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         loadingOverlay.style.display = 'flex';
 
         try {
+            await siapkanSesiAdmin(user);   // harus lebih dulu: memastikan auth database siap
             await loadOneTimeData();
-            await bsFetchGithubToken();
             bsAttachDataListeners();
             setupRealtimeListeners();
         } catch (error) {
             console.error("Gagal memulai panel admin:", error);
-            showNotification('Gagal memuat data: ' + error.message, true);
+            appStarted = false;
+            showNotification('Gagal memuat data: ' + (adalahDitolak(error) ? 'akses database ditolak untuk akun ini.' : error.message), true);
             loadingOverlay.style.display = 'none';
         }
     });
@@ -276,32 +293,25 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         try {
             await setPersistence(auth, browserLocalPersistence);
-            localStorage.setItem(KUNCI_LOGIN, Date.now());
+            catatLoginAdmin(KELAS);
             await signInWithEmailAndPassword(auth, email, password);
         } catch (error) {
             console.error(error);
             loginError.innerText = "Email atau password salah.";
             loadingOverlay.style.display = 'none';
-            localStorage.removeItem(KUNCI_LOGIN);
+            hapusLoginAdmin(KELAS);
         }
     };
 
     async function loadAndSetPrintCardUrl() {
         const frame = document.getElementById('printCardFrame');
-        if (frame) { frame.src = '../kartu/?v=1'; }
+        if (frame) { frame.src = `../kartu${KELAS}/?v=2`; }
     }
 
     async function loadOneTimeData() {
         itemsPerPageSelect.value = selectedItemsPerPage;
         loadAndSetPrintCardUrl();
         await Promise.all([loadSetlokasiSettings(), loadMinDurationSettings(), loadShuffleSettings(), loadBypassSetting(), loadLastSelectedTokens()]);
-    }
-
-    async function bsFetchGithubToken() {
-        try {
-            const snapshot = await get(ref(db, 'rahasia/github_token'));
-            if (snapshot.exists()) bsGithubToken = snapshot.val();
-        } catch (e) { console.error("Gagal mengambil token GitHub untuk Bank Soal."); }
     }
 
     function loadLastSelectedTokens() {
@@ -316,16 +326,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
     const bsOpenModal = (modalName) => bsModals[modalName].style.display = 'flex';
     const bsCloseModal = (modalName) => bsModals[modalName].style.display = 'none';
-
-    window.bsSwitchTab = (tabId) => {
-        document.querySelectorAll('.bs-nav-link').forEach(l => l.classList.remove('active'));
-        document.querySelectorAll('.bs-content-view').forEach(v => v.classList.remove('active'));
-        document.getElementById(`bs-tab-${tabId}`).classList.add('active');
-        document.getElementById(`${tabId}-view`).classList.add('active');
-
-        document.querySelectorAll('.submenu-item').forEach(b => b.classList.remove('active'));
-        document.getElementById(`sidebar-bs-tab-${tabId}`)?.classList.add('active');
-    };
 
     // Mapel, tahun ajaran, dan topik disimpan sebagai objek berkunci nama (bukan array).
     // Bentuk: master/{jenis}/{NamaTanpaSpasi} = { nama: "Nama Asli", aktif: true }
@@ -491,7 +491,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                 g[ta].topik[uj].mapel.sort((a, b) => a.mapel.localeCompare(b.mapel)).forEach(i => {
                     const kartu = document.createElement('div');
                     kartu.className = 'bs-mapel-card';
-                    kartu.innerHTML = `<div class="bs-mapel-info"><h4>${escapeHtml(i.mapel)}</h4><div class="bs-mapel-meta"><span class="bs-badge-count">${i.jmlSoal} Soal</span><span><small>PG ${i.jmlPG} | PGK ${i.jmlPGK} | BS ${i.jmlBS}</small></span><span><small>${i.updateTerakhir}</small></span></div></div><div style="display:flex; gap:6px;"><a class="bs-btn-danger-sm" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd; text-decoration:none;" href="../preview/?jalur=${encodeURIComponent(i.jalur)}" target="_blank" rel="noopener" title="Preview">${ikonLihat}</a><button class="bs-btn-danger-sm" onclick="window.bsApp.deleteBankSoal('${attr(i.jalur)}')" title="Hapus">${ikonHapus}</button></div>`;
+                    kartu.innerHTML = `<div class="bs-mapel-info"><h4>${escapeHtml(i.mapel)}</h4><div class="bs-mapel-meta"><span class="bs-badge-count">${i.jmlSoal} Soal</span><span><small>PG ${i.jmlPG} | PGK ${i.jmlPGK} | BS ${i.jmlBS}</small></span><span><small>${i.updateTerakhir}</small></span></div></div><div style="display:flex; gap:6px;"><a class="bs-btn-danger-sm" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd; text-decoration:none;" href="../preview${KELAS}/?jalur=${encodeURIComponent(i.jalur)}" target="_blank" rel="noopener" title="Preview">${ikonLihat}</a><button class="bs-btn-danger-sm" onclick="window.bsApp.deleteBankSoal('${attr(i.jalur)}')" title="Hapus">${ikonHapus}</button></div>`;
                     grid.appendChild(kartu);
                 });
                 w2.appendChild(d2);
@@ -500,6 +500,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         });
     }
 
+    // Buka-tutup satu panel (dipakai Mata Pelajaran, Tahun Ajaran, Topik Ujian, Tinjauan Bank Soal,
+    // dan juga tingkat Tahun/Topik di dalam Tinjauan Bank Soal).
     window.bsApp.toggleAccordion = (h) => {
         h.parentElement.classList.toggle('active');
         h.nextElementSibling.classList.toggle('open');
@@ -615,7 +617,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             const daftar = [];
             snapshot.forEach(c => {
                 const d = c.val() || {};
-                daftar.push({ key: c.key, id: c.key, name: d.name || '', class: d.rombel || '', room: d.room || '', firebaseGroup: KELAS });
+                daftar.push({ key: c.key, nis: c.key, name: d.name || '', class: d.rombel || '', room: d.room || '', firebaseGroup: KELAS });
             });
             studentCache = daftar;
             onDataReceived();
@@ -743,15 +745,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         let count = 0;
         Object.keys(tokenAccessStatus).forEach(fbKey => {
             const perStudent = tokenAccessStatus[fbKey] || {};
-            Object.keys(perStudent).forEach(studentIdPadded => {
-                const a = perStudent[studentIdPadded];
+            Object.keys(perStudent).forEach(nisPadded => {
+                const a = perStudent[nisPadded];
                 if (!a || !a.isLoggedIn) return;
-                if (submittedExamsCache[fbKey]?.[studentIdPadded]?.isSubmitted) return;
+                if (submittedExamsCache[fbKey]?.[nisPadded]?.isSubmitted) return;
 
                 const last = a.lastAccessTimestamp || 0;
                 let gap = 0;
                 if (last > 0) {
-                    const tracker = localHeartbeatTracker[`${fbKey}_${studentIdPadded}`];
+                    const tracker = localHeartbeatTracker[`${fbKey}_${nisPadded}`];
                     gap = tracker ? now - tracker.localTimeReceived : now - last;
                     if ((now - last) > 300000) gap = now - last;
                 }
@@ -804,7 +806,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
     async function handleAddStudent(e) {
         e.preventDefault();
-        const nis = document.getElementById('newStudentId').value.trim();
+        const nis = document.getElementById('newStudentNis').value.trim();
         const name = document.getElementById('newStudentName').value.trim().toUpperCase().replace(/'/g, '');
         const studentClass = document.getElementById('newStudentClass').value.trim().toUpperCase();
         const room = document.getElementById('newStudentRoom').value.trim();
@@ -813,7 +815,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         if (!VALID_ROMBELS.includes(studentClass)) return errorMsg.innerText = "Kelas tidak valid.";
         if (!POLA_NIS.test(nis)) return errorMsg.innerText = "NIS hanya boleh huruf/angka (maksimal 20 karakter)!";
-        if (studentCache.some(s => s.id === nis)) { return errorMsg.innerText = "NIS sudah terdaftar."; }
+        if (studentCache.some(s => s.nis === nis)) { return errorMsg.innerText = "NIS sudah terdaftar."; }
 
         const updates = { [J.siswa(nis)]: dataSiswaBaru(nis, name, studentClass, padRoomNumber(room)) };
         pembaruanRombel(updates, [...studentCache, { class: studentClass }]);
@@ -830,7 +832,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         if (!student) return;
         currentStudentKey = key;
 
-        document.getElementById('modalStudentId').value = student.id;
+        document.getElementById('modalStudentNis').value = student.nis;
         document.getElementById('modalStudentName').value = student.name;
         document.getElementById('modalStudentClass').value = student.class;
         document.getElementById('modalStudentRoom').value = student.room || '';
@@ -850,7 +852,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         loadingOverlay.style.display = 'flex';
         try {
-            const updates = { [`${J.siswa(originalStudent.id)}/rombel`]: newClass, [`${J.siswa(originalStudent.id)}/room`]: padRoomNumber(room) };
+            const updates = { [`${J.siswa(originalStudent.nis)}/rombel`]: newClass, [`${J.siswa(originalStudent.nis)}/room`]: padRoomNumber(room) };
             pembaruanRombel(updates, studentCache.map(s => s.key === currentStudentKey ? { ...s, class: newClass } : s));
             await update(ref(db), updates);
             showNotification('Data siswa diperbarui.');
@@ -902,7 +904,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             let imported = 0, skipped = 0;
             const errors = [];
             const updates = {};
-            const sudahAda = new Set(studentCache.map(s => s.id));
+            const sudahAda = new Set(studentCache.map(s => s.nis));
             const siswaAkhir = [...studentCache];
 
             if (lines.length <= 1) errors.push("File CSV kosong atau hanya header.");
@@ -1013,8 +1015,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             const updates = {};
             const siswaAkhir = studentCache.map(s => {
                 if (!selectedManagementKeys.has(s.key)) return s;
-                if (newClassRaw) updates[`${J.siswa(s.id)}/rombel`] = newClassRaw;
-                if (newRoomRaw) updates[`${J.siswa(s.id)}/room`] = padRoomNumber(newRoomRaw);
+                if (newClassRaw) updates[`${J.siswa(s.nis)}/rombel`] = newClassRaw;
+                if (newRoomRaw) updates[`${J.siswa(s.nis)}/room`] = padRoomNumber(newRoomRaw);
                 return { ...s, class: newClassRaw || s.class };
             });
             pembaruanRombel(updates, siswaAkhir);
@@ -1576,7 +1578,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         document.querySelectorAll('.sidebar-nav button').forEach(b => b.classList.remove('active'));
         const activeBtn = document.querySelector(`.sidebar-nav button[data-section-id="${sectionId}"]`);
         if (activeBtn) activeBtn.classList.add('active');
-        if (sectionId === 'bankSoalSection') syncBankSoalSubmenuActive();
 
         clearSelection();
         clearManagementSelection();
@@ -1642,8 +1643,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             studentsInClass.forEach(student => {
                 let hasAccessed = false;
                 for (const fbKey of data.firebaseKeys) {
-                    if (tokenAccessStatus[fbKey]?.[padStudentId(student.id)]) hasAccessed = true;
-                    if (submittedExamsCache[fbKey]?.[padStudentId(student.id)]?.isSubmitted) {
+                    if (tokenAccessStatus[fbKey]?.[padNis(student.nis)]) hasAccessed = true;
+                    if (submittedExamsCache[fbKey]?.[padNis(student.nis)]?.isSubmitted) {
                         sudahSubmitCount++;
                         break;
                     }
@@ -1678,9 +1679,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         });
     }
 
-    window.promptResetStudent = (key, id, name, sClass) => { studentKeyForAction = key; studentIdForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('resetStudentNameDisplay').innerText = unescape(name); document.getElementById('resetStudentIdDisplay').innerText = id; document.getElementById('resetStudentModal').style.display = 'flex'; };
-    window.promptSubmitAnswer = (key, id, name, sClass) => { studentKeyForAction = key; studentIdForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('submitStudentNameDisplay').innerText = unescape(name); document.getElementById('submitStudentIdDisplay').innerText = id; document.getElementById('submitAnswerModal').style.display = 'flex'; };
-    window.promptDeleteAnswer = (key, id, name, sClass) => { studentKeyForAction = key; studentIdForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('deleteAnswerStudentNameDisplay').innerText = unescape(name); document.getElementById('deleteAnswerStudentIdDisplay').innerText = id; document.getElementById('deleteAnswerPassword').value = ''; document.getElementById('deleteAnswerPasswordError').innerText = ''; document.getElementById('deleteAnswerModal').style.display = 'flex'; };
+    window.promptResetStudent = (key, id, name, sClass) => { studentKeyForAction = key; nisForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('resetStudentNameDisplay').innerText = unescape(name); document.getElementById('resetStudentIdDisplay').innerText = id; document.getElementById('resetStudentModal').style.display = 'flex'; };
+    window.promptSubmitAnswer = (key, id, name, sClass) => { studentKeyForAction = key; nisForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('submitStudentNameDisplay').innerText = unescape(name); document.getElementById('submitStudentIdDisplay').innerText = id; document.getElementById('submitAnswerModal').style.display = 'flex'; };
+    window.promptDeleteAnswer = (key, id, name, sClass) => { studentKeyForAction = key; nisForAction = id; studentNameForAction = unescape(name); studentClassForAction = sClass; document.getElementById('deleteAnswerStudentNameDisplay').innerText = unescape(name); document.getElementById('deleteAnswerStudentIdDisplay').innerText = id; document.getElementById('deleteAnswerPassword').value = ''; document.getElementById('deleteAnswerPasswordError').innerText = ''; document.getElementById('deleteAnswerModal').style.display = 'flex'; };
 
     window.toggleStudentManagementSelection = (key) => {
         if (selectedManagementKeys.has(key)) { selectedManagementKeys.delete(key); } else { selectedManagementKeys.add(key); }
@@ -1729,7 +1730,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         const searchInput = document.getElementById('studentSearchInput').value.trim().toUpperCase();
         if (searchInput) {
-            studentsToDisplay = studentsToDisplay.filter(s => s.id.toUpperCase().includes(searchInput) || s.name.toUpperCase().includes(searchInput) || s.class.toUpperCase().includes(searchInput));
+            studentsToDisplay = studentsToDisplay.filter(s => s.nis.toUpperCase().includes(searchInput) || s.name.toUpperCase().includes(searchInput) || s.class.toUpperCase().includes(searchInput));
         }
 
         filteredStudentsManagement = studentsToDisplay;
@@ -1754,7 +1755,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                         <span>${(page - 1) * selectedItemsPerPage + index + 1}</span>
                     </div>
                 </td>
-                <td>${escapeHtml(student.id)}</td>
+                <td>${escapeHtml(student.nis)}</td>
                 <td>${escapeHtml(student.name)}</td>
                 <td>${escapeHtml(student.class)}</td>
                 <td>${padRoomNumber(student.room)}</td>
@@ -1816,11 +1817,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         const searchInput = document.getElementById('studentStatusSearchInput').value.trim().toUpperCase();
         if (searchInput) {
-            studentsToDisplay = studentsToDisplay.filter(s => s.id.toUpperCase().includes(searchInput) || s.name.toUpperCase().includes(searchInput) || s.class.toUpperCase().includes(searchInput));
+            studentsToDisplay = studentsToDisplay.filter(s => s.nis.toUpperCase().includes(searchInput) || s.name.toUpperCase().includes(searchInput) || s.class.toUpperCase().includes(searchInput));
         }
 
         let studentsWithStatus = studentsToDisplay.map(student => {
-            const studentIdPadded = padStudentId(student.id);
+            const nisPadded = padNis(student.nis);
             let isLoggedInAny = false, isSubmittedAny = false, hasAccessedAny = false;
             let activeFbKey = null, examStartTime = null, durationMinutes = null, lastResetTime = null, lastAccessTimestamp = 0;
             let jumlahDijawab = null, totalSoal = null, lastAnswerSaveTimestamp = 0;
@@ -1828,8 +1829,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             tokenKeysForDisplay.forEach(fbKey => {
                 const token = tokenCache.find(t => t.key === fbKey);
                 if (token && getNumericClass(token.kelas) === getNumericClass(student.class)) {
-                    const accessData = tokenAccessStatus[fbKey]?.[studentIdPadded];
-                    if (submittedExamsCache[fbKey]?.[studentIdPadded]?.isSubmitted) isSubmittedAny = true;
+                    const accessData = tokenAccessStatus[fbKey]?.[nisPadded];
+                    if (submittedExamsCache[fbKey]?.[nisPadded]?.isSubmitted) isSubmittedAny = true;
                     if (accessData) {
                         if (accessData.examStartTime) {
                             examStartTime = accessData.examStartTime;
@@ -1849,7 +1850,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
             let timeSinceLastPing = 0;
             if (lastAccessTimestamp > 0 && activeFbKey) {
-                const trackingKey = `${activeFbKey}_${studentIdPadded}`;
+                const trackingKey = `${activeFbKey}_${nisPadded}`;
                 const localTracker = localHeartbeatTracker[trackingKey];
 
                 if (localTracker) {
@@ -1969,7 +1970,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                     }
                 } else if ((status === 'Sedang mengerjakan' || status === 'Offline (Keluar aplikasi)') && student._examStartTime && student._durationMinutes) {
                     const targetEndTime = student._examStartTime + (student._durationMinutes * 60 * 1000);
-                    sisaWaktuHtml = `<td style="text-align: center;"><span class="live-student-timer" data-endtime="${targetEndTime}" data-student-id="${student.id}" data-class="${student.class}" data-token-key="${student._activeFbKey}" style="font-family: monospace; font-size: 1.1em; font-weight: bold; color: ${status === 'Offline (Keluar aplikasi)' ? '#c0392b' : '#d35400'};">${currentTimerValue}</span></td>`;
+                    sisaWaktuHtml = `<td style="text-align: center;"><span class="live-student-timer" data-endtime="${targetEndTime}" data-nis="${student.nis}" data-class="${student.class}" data-token-key="${student._activeFbKey}" style="font-family: monospace; font-size: 1.1em; font-weight: bold; color: ${status === 'Offline (Keluar aplikasi)' ? '#c0392b' : '#d35400'};">${currentTimerValue}</span></td>`;
                 }
 
                 const isWorking = status === 'Sedang mengerjakan' || status === 'Offline (Keluar aplikasi)';
@@ -1978,7 +1979,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                 const resetDisabled = !isWorking;
                 const submitDisabled = !(isWorking || isResetStatus);
                 const deleteDisabled = !isSubmitted;
-                const actionButtonsHtml = `<button class="icon-button reset" onclick="promptResetStudent('${student.key}', '${student.id}', '${escape(student.name)}', '${student.class}')" title="Reset Status Login" ${resetDisabled ? 'disabled' : ''}><i class="fas fa-redo"></i></button><button class="icon-button submit" onclick="promptSubmitAnswer('${student.key}', '${student.id}', '${escape(student.name)}', '${student.class}')" title="Kirim Jawaban Manual" ${submitDisabled ? 'disabled' : ''}><i class="fas fa-paper-plane"></i></button><button class="icon-button erase" onclick="promptDeleteAnswer('${student.key}', '${student.id}', '${escape(student.name)}', '${student.class}')" title="Hapus Jawaban" ${deleteDisabled ? 'disabled' : ''}><i class="fas fa-eraser"></i></button>`;
+                const actionButtonsHtml = `<button class="icon-button reset" onclick="promptResetStudent('${student.key}', '${student.nis}', '${escape(student.name)}', '${student.class}')" title="Reset Status Login" ${resetDisabled ? 'disabled' : ''}><i class="fas fa-redo"></i></button><button class="icon-button submit" onclick="promptSubmitAnswer('${student.key}', '${student.nis}', '${escape(student.name)}', '${student.class}')" title="Kirim Jawaban Manual" ${submitDisabled ? 'disabled' : ''}><i class="fas fa-paper-plane"></i></button><button class="icon-button erase" onclick="promptDeleteAnswer('${student.key}', '${student.nis}', '${escape(student.name)}', '${student.class}')" title="Hapus Jawaban" ${deleteDisabled ? 'disabled' : ''}><i class="fas fa-eraser"></i></button>`;
 
                 let progresHtml = '<td style="text-align: center; color: #bdc3c7;">-</td>';
                 const stuckBadge = student._isStuck ? ` <i class="fas fa-triangle-exclamation" style="color:#c0392b;" title="Lebih ${student._stuckMinutes} menit tidak ada aktivitas. Cek koneksi/device siswa ini."></i>` : '';
@@ -1996,7 +1997,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                     }
                 }
 
-                row.innerHTML = `<td style="text-align: center;"><div style="display: flex; align-items: center; justify-content: center; gap: 5px;"><input type="checkbox" class="status-checkbox" value="${student.key}" style="margin: 0; width: 16px; height: 16px;" ${isChecked ? 'checked' : ''} onchange="toggleStudentStatusSelection('${student.key}')"><span>${(page - 1) * selectedItemsPerPage + index + 1}</span></div></td><td>${escapeHtml(student.id)}</td><td>${escapeHtml(student.name)}</td><td>${escapeHtml(student.class)}</td><td>${padRoomNumber(student.room)}</td>${statusCellHtml}${sisaWaktuHtml}${progresHtml}<td><div class="action-buttons-group">${actionButtonsHtml}</div></td>`;
+                row.innerHTML = `<td style="text-align: center;"><div style="display: flex; align-items: center; justify-content: center; gap: 5px;"><input type="checkbox" class="status-checkbox" value="${student.key}" style="margin: 0; width: 16px; height: 16px;" ${isChecked ? 'checked' : ''} onchange="toggleStudentStatusSelection('${student.key}')"><span>${(page - 1) * selectedItemsPerPage + index + 1}</span></div></td><td>${escapeHtml(student.nis)}</td><td>${escapeHtml(student.name)}</td><td>${escapeHtml(student.class)}</td><td>${padRoomNumber(student.room)}</td>${statusCellHtml}${sisaWaktuHtml}${progresHtml}<td><div class="action-buttons-group">${actionButtonsHtml}</div></td>`;
                 fragment.appendChild(row);
             }
         });
@@ -2067,7 +2068,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             const student = studentCache.find(s => s.key === studentKey);
             if (!student) return;
             let status = 'Belum Login';
-            const studentIdPadded = padStudentId(student.id);
+            const nisPadded = padNis(student.nis);
             let isLoggedInAny = false, isSubmittedAny = false, hasAccessedAny = false;
             let lastAccessTimestamp = 0;
             let activeFbKeyBulk = null;
@@ -2075,8 +2076,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             tokenKeysForDisplay.forEach(fbKey => {
                 const token = tokenCache.find(t => t.key === fbKey);
                 if(token && getNumericClass(token.kelas) === getNumericClass(student.class)) {
-                    const accessData = tokenAccessStatus[fbKey]?.[studentIdPadded];
-                    if (submittedExamsCache[fbKey]?.[studentIdPadded]?.isSubmitted) isSubmittedAny = true;
+                    const accessData = tokenAccessStatus[fbKey]?.[nisPadded];
+                    if (submittedExamsCache[fbKey]?.[nisPadded]?.isSubmitted) isSubmittedAny = true;
                     if (accessData) {
                         activeFbKeyBulk = fbKey;
                         if (accessData.isLoggedIn) isLoggedInAny = true;
@@ -2088,7 +2089,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
             let timeSinceLastPing = 0;
             if (lastAccessTimestamp > 0 && activeFbKeyBulk) {
-                 const trackingKey = `${activeFbKeyBulk}_${studentIdPadded}`;
+                 const trackingKey = `${activeFbKeyBulk}_${nisPadded}`;
                  const localTracker = localHeartbeatTracker[trackingKey];
                  if (localTracker) timeSinceLastPing = Date.now() - localTracker.localTimeReceived;
                  else timeSinceLastPing = Date.now() - lastAccessTimestamp;
@@ -2129,7 +2130,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
         tbody.innerHTML = '';
         pendingBulkActionStudents.forEach(item => {
             const row = document.createElement('tr');
-            row.innerHTML = `<td>${escapeHtml(item.student.id)}</td><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.class)}</td><td style="color: ${statusColor}; font-weight: bold;">${item.status}</td>`;
+            row.innerHTML = `<td>${escapeHtml(item.student.nis)}</td><td>${escapeHtml(item.student.name)}</td><td>${escapeHtml(item.student.class)}</td><td style="color: ${statusColor}; font-weight: bold;">${item.status}</td>`;
             tbody.appendChild(row);
         });
 
@@ -2226,7 +2227,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
     function tautanUjianDenganBypass() {
         if (!bypassCodeAdmin) return '';
-        const dasar = new URL('../ujian/', window.location.href).href;
+        const dasar = new URL(`../ujian${KELAS}/`, window.location.href).href;
         return `${dasar}?bypass=${encodeURIComponent(bypassCodeAdmin)}`;
     }
 
@@ -2303,8 +2304,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             studentsInClass.forEach(student => {
                  let isSubmitted = false, isLoggedIn = false;
                  for (const fbKey of token.firebaseKeys) {
-                     if (submittedExamsCache[fbKey]?.[padStudentId(student.id)]?.isSubmitted) { isSubmitted = true; break; }
-                     if(tokenAccessStatus[fbKey]?.[padStudentId(student.id)]?.isLoggedIn) { isLoggedIn = true; }
+                     if (submittedExamsCache[fbKey]?.[padNis(student.nis)]?.isSubmitted) { isSubmitted = true; break; }
+                     if(tokenAccessStatus[fbKey]?.[padNis(student.nis)]?.isLoggedIn) { isLoggedIn = true; }
                  }
                  if(isSubmitted) submitted++;
                  else if (isLoggedIn) working++;
@@ -2413,7 +2414,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             const tokenKeys = consolidated ? Array.from(consolidated.firebaseKeys) : [];
 
             pendingBulkActionStudents.forEach(item => {
-                const nis = padStudentId(item.student.id);
+                const nis = padNis(item.student.nis);
                 tokenKeys.forEach(fbKey => {
                     if (pendingBulkActionType === 'RESET') pembaruanReset(updates, fbKey, nis);
                     else if (pendingBulkActionType === 'SUBMIT') pembaruanSubmit(updates, fbKey, nis);
@@ -2462,7 +2463,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
             return false;
         }
         const updates = {};
-        const nis = padStudentId(studentIdForAction);
+        const nis = padNis(nisForAction);
         for (const fbKey of consolidatedToken.firebaseKeys) buatPembaruan(updates, fbKey, nis);
         await update(ref(db), updates);
         showNotification(pesanSukses);
@@ -2470,33 +2471,33 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
     }
 
     window.confirmResetStudent = async () => {
-        if (!studentIdForAction) return;
+        if (!nisForAction) return;
         loadingOverlay.style.display = 'flex';
         try {
-            await jalankanAksiSiswa(closeResetStudentModal, pembaruanReset, `Status login siswa ${studentIdForAction} berhasil direset untuk ujian yang dipilih.`);
+            await jalankanAksiSiswa(closeResetStudentModal, pembaruanReset, `Status login siswa ${nisForAction} berhasil direset untuk ujian yang dipilih.`);
         } catch (error) { showNotification("Gagal mereset: " + error.message, true); } finally { loadingOverlay.style.display = 'none'; closeResetStudentModal(); }
     };
 
     window.confirmSubmitAnswer = async () => {
-        if (!studentIdForAction) return;
+        if (!nisForAction) return;
         loadingOverlay.style.display = 'flex';
         try {
-            await jalankanAksiSiswa(closeSubmitAnswerModal, pembaruanSubmit, `Jawaban siswa ${studentIdForAction} untuk ujian yang dipilih berhasil disubmit.`);
+            await jalankanAksiSiswa(closeSubmitAnswerModal, pembaruanSubmit, `Jawaban siswa ${nisForAction} untuk ujian yang dipilih berhasil disubmit.`);
         } catch (error) { showNotification("Gagal: " + error.message, true); } finally { loadingOverlay.style.display = 'none'; closeSubmitAnswerModal(); }
     };
 
     window.confirmDeleteAnswer = async () => {
         const password = document.getElementById('deleteAnswerPassword').value;
         await reauthenticateAndExecute(password, 'deleteAnswerPasswordError', async () => {
-            if (!studentIdForAction) return;
-            const berhasil = await jalankanAksiSiswa(closeDeleteAnswerModal, pembaruanHapusJawaban, `Semua jawaban siswa ${studentIdForAction} untuk ujian yang dipilih telah dihapus.`);
+            if (!nisForAction) return;
+            const berhasil = await jalankanAksiSiswa(closeDeleteAnswerModal, pembaruanHapusJawaban, `Semua jawaban siswa ${nisForAction} untuk ujian yang dipilih telah dihapus.`);
             if (berhasil) closeDeleteAnswerModal();
         });
     };
 
     // Auto-submit untuk siswa yang waktunya habis. Aman dijalankan dari beberapa tab: tidak menulis ulang bila sudah selesai.
-    async function executeAutoSubmitSiswa(studentId, sClass, fbKeyToSubmit, trackingKey) {
-        const nis = padStudentId(studentId);
+    async function executeAutoSubmitSiswa(nisSiswa, sClass, fbKeyToSubmit, trackingKey) {
+        const nis = padNis(nisSiswa);
 
         try {
             if (!tokenCache.some(t => t.key === fbKeyToSubmit)) return;
@@ -2505,10 +2506,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                 const updates = {};
                 pembaruanSubmit(updates, fbKeyToSubmit, nis);
                 await update(ref(db), updates);
-                showNotification(`Waktu habis! Jawaban siswa NIS ${studentId} otomatis dikirim.`, false);
+                showNotification(`Waktu habis! Jawaban siswa NIS ${nisSiswa} otomatis dikirim.`, false);
             }
         } catch (error) {
-            console.error(`Gagal auto-submit siswa ${studentId}:`, error);
+            console.error(`Gagal auto-submit siswa ${nisSiswa}:`, error);
         } finally {
             setTimeout(() => { autoSubmitInProgress.delete(trackingKey); }, 5000);
         }
@@ -2764,15 +2765,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                     );
                     if(tokenInfo){
                         for(const fbKey of Array.from(tokenInfo.firebaseKeys)){
-                             const studentIdPadded = padStudentId(student.id);
-                             if(submittedExamsCache[fbKey]?.[studentIdPadded]?.isSubmitted) {
-                                 const submitData = submittedExamsCache[fbKey][studentIdPadded];
+                             const nisPadded = padNis(student.nis);
+                             if(submittedExamsCache[fbKey]?.[nisPadded]?.isSubmitted) {
+                                 const submitData = submittedExamsCache[fbKey][nisPadded];
                                  if (submitData.nilai !== undefined) {
 
                                      score = submitData.nilai;
                                  } else {
 
-                                     const answerData = studentAnswersCache[fbKey]?.[studentIdPadded];
+                                     const answerData = studentAnswersCache[fbKey]?.[nisPadded];
                                      let kunjab = kunciCache[tokenInfo.jalurSoal];
 
                                      if (answerData && kunjab) {
@@ -2877,16 +2878,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                 if (tokenInfo) {
                     if (new Date() > new Date(tokenInfo.endTime)) { isExpired = true; }
                     for(const fbKey of Array.from(tokenInfo.firebaseKeys)) {
-                        const studentIdPadded = padStudentId(student.id);
-                        if(submittedExamsCache[fbKey]?.[studentIdPadded]?.isSubmitted) {
-                            const submitData = submittedExamsCache[fbKey][studentIdPadded];
+                        const nisPadded = padNis(student.nis);
+                        if(submittedExamsCache[fbKey]?.[nisPadded]?.isSubmitted) {
+                            const submitData = submittedExamsCache[fbKey][nisPadded];
 
                             if (submitData.nilai !== undefined) {
 
                                 score = submitData.nilai;
                             } else {
 
-                                const answerData = studentAnswersCache[fbKey]?.[studentIdPadded];
+                                const answerData = studentAnswersCache[fbKey]?.[nisPadded];
                                 let kunjab = kunciCache[tokenInfo.jalurSoal];
 
                                 if (answerData && kunjab) {
@@ -2965,7 +2966,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
 
         timerElements.forEach(el => {
             const endTime = parseInt(el.getAttribute('data-endtime'), 10);
-            const studentId = el.getAttribute('data-student-id');
+            const nisSiswa = el.getAttribute('data-nis');
             const sClass = el.getAttribute('data-class');
             const tokenKey = el.getAttribute('data-token-key');
 
@@ -2976,11 +2977,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                 el.style.color = '#e74c3c';
                 el.classList.remove('live-student-timer');
 
-                const trackingKey = `${tokenKey}_${studentId}`;
+                const trackingKey = `${tokenKey}_${nisSiswa}`;
 
                 if (!autoSubmitInProgress.has(trackingKey)) {
                     autoSubmitInProgress.add(trackingKey);
-                    executeAutoSubmitSiswa(studentId, sClass, tokenKey, trackingKey);
+                    executeAutoSubmitSiswa(nisSiswa, sClass, tokenKey, trackingKey);
                 }
             } else {
 
@@ -2999,7 +3000,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebas
                     let s = window.filteredStudentsStatus[i];
                     if (s._computedStatus === 'Sedang mengerjakan' && s._lastAccessTimestamp > 0) {
                         let currentPingGap = 0;
-                        const trackingKey = `${s._activeFbKey}_${padStudentId(s.id)}`;
+                        const trackingKey = `${s._activeFbKey}_${padNis(s.nis)}`;
                         const localTracker = localHeartbeatTracker[trackingKey];
 
                         if (localTracker) {
