@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=0.67, user-scalable=yes, maximum-scale=2.0" />
     <title>Ujian Siswa Speropa</title>
+    <meta name="theme-color" content="#0066cc" id="metaThemeColor">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
@@ -36,6 +37,12 @@
             user-select: none;
             overflow: hidden;
             transition: background-color 0.5s ease;
+        }
+
+        body.theme-kelas7 {
+            --primary-color: #0066cc;
+            --accent-color: #007bff;
+            --warning-color: #ea4b16;
         }
 
         body.theme-kelas8 {
@@ -1726,8 +1733,21 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-app.js";
         import { getDatabase, ref, get, child, runTransaction, onValue, update, query, orderByChild, orderByKey, equalTo, startAt, endAt, limitToFirst } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
-        import { firebaseConfig, KELAS } from "../firebase-config.js?v=1";
-        import { normalisasiSoal } from "../bersama.js?v=1";
+        import { pastikanKelas } from "../firebase-config.js";
+        import { normalisasiSoal } from "../bersama.js";
+
+        // Kelas (7/8/9) dideteksi dari URL (ujian7, ujian8, ujian9). Jika tidak dikenali,
+        // pastikanKelas() menampilkan pesan dan menghentikan skrip sebelum menyentuh database mana pun.
+        const cfgKelas = pastikanKelas();
+        const KELAS = cfgKelas.KELAS;
+        const firebaseConfig = cfgKelas.firebaseConfig;
+
+        // Tema warna + judul tab sesuai kelas, dipasang sebelum tampilan apa pun muncul.
+        const WARNA_TEMA = { "7": "#0066cc", "8": "#e67e22", "9": "#800000" };
+        document.body.classList.add(`theme-kelas${KELAS}`);
+        document.title = `Ujian Siswa Speropa - Kelas ${KELAS}`;
+        const metaWarna = document.getElementById('metaThemeColor');
+        if (metaWarna) metaWarna.setAttribute('content', WARNA_TEMA[KELAS] || "#0066cc");
 
         const app = initializeApp(firebaseConfig);
         const currentAuth = getAuth(app);
@@ -2409,6 +2429,17 @@
             return changes;
         }
 
+        // Gambar soal/opsi hanya diunduh saat soalnya tampil (browser menyimpan cache untuk kunjungan ulang).
+        // decoding async agar tampilan tidak tersendat di HP lama.
+        function hematGambar(el) {
+            if (!el) return;
+            el.querySelectorAll('img').forEach(img => {
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.referrerPolicy = 'no-referrer';
+            });
+        }
+
         function displayQuestion(shuffledIndex) {
             if (shuffledIndex < 0 || shuffledIndex >= currentExamQuestions.length) return;
             currentQuestionIndex = shuffledIndex;
@@ -2419,6 +2450,7 @@
 
             questionHeaderNumber.innerHTML = `Soal No. <span class="question-number-box">${shuffledIndex + 1}</span>`;
             questionContent.innerHTML = question.pertanyaan || "";
+            hematGambar(questionContent);
 
             cbtAnswerOptions.innerHTML = '';
             const optionOrder = shuffledOptionOrders[originalIndex];
@@ -2451,6 +2483,7 @@
                         const textDiv = document.createElement('div');
                         textDiv.className = 'option-text';
                         textDiv.innerHTML = question[optionKey];
+                        hematGambar(textDiv);
 
                         label.appendChild(radio);
                         label.appendChild(textDiv);
@@ -2490,6 +2523,7 @@
                         const textDiv = document.createElement('div');
                         textDiv.className = 'option-text';
                         textDiv.innerHTML = question[optionKey];
+                        hematGambar(textDiv);
 
                         label.appendChild(checkbox);
                         label.appendChild(textDiv);
@@ -2526,6 +2560,7 @@
 
                         const tdPernyataan = document.createElement('td');
                         tdPernyataan.innerHTML = question[optionKey];
+                        hematGambar(tdPernyataan);
 
                         const tdBenar = document.createElement('td');
                         tdBenar.style.textAlign = 'center';
@@ -3637,9 +3672,25 @@
             loadingSpinner.style.display = 'none';
         }
 
+        // Login anonim ke project Firebase kelas yang terdeteksi. Sesi anonim yang sudah ada dipakai ulang
+        // oleh Firebase. Gangguan jaringan sesaat dicoba ulang (maks. 3 kali) agar siswa tidak perlu memuat ulang.
+        async function loginAnonim() {
+            const percobaanUlang = ['auth/network-request-failed', 'auth/too-many-requests', 'auth/internal-error'];
+            let galatTerakhir = null;
+            for (let i = 0; i < 3; i++) {
+                try {
+                    return await signInAnonymously(currentAuth);
+                } catch (error) {
+                    galatTerakhir = error;
+                    if (!percobaanUlang.includes(error && error.code) || i === 2) break;
+                    await new Promise(r => setTimeout(r, 800 * (i + 1) + Math.random() * 400));
+                }
+            }
+            throw galatTerakhir;
+        }
+
         async function initializeAppFlow() {
             loadingSpinner.style.display = 'flex';
-            document.body.classList.add(`theme-kelas${KELAS}`);
 
             if (!navigator.onLine) {
                 loadingSpinner.style.display = 'none';
@@ -3655,7 +3706,7 @@
             }
 
             try {
-                await signInAnonymously(currentAuth);
+                await loginAnonim();
             } catch (error) {
                 console.error("Login anonim gagal:", error);
                 loadingSpinner.style.display = 'none';
